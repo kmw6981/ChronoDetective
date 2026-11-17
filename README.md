@@ -17,6 +17,7 @@ python -m pip install pico2d
 ## Controls
 
 - `A` / `D` or `←` / `→`: move
+- `W` / `↑`: jump
 - `Space`: switch between Past and Present (1.5 second cooldown)
 - `E`: activate the past control console
 - `R`: restart after completing the demo
