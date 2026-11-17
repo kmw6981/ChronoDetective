@@ -17,12 +17,19 @@ class Player:
         self.right = False
         self.jump_requested = False
         self.on_ground = False
+        self.animation_time = 0.0
+        self.air_time = 0.0
+        self.moving = False
+        self.facing_left = False
 
     def request_jump(self):
         self.jump_requested = True
 
     def update(self, dt, solids, bounds):
+        self.animation_time += dt
         self.vx = (int(self.right) - int(self.left)) * self.SPEED
+        if self.vx != 0:
+            self.facing_left = self.vx < 0
         previous_x = self.x
         self.x += self.vx * dt
         self.x = max(bounds[0] + self.WIDTH / 2, min(bounds[1] - self.WIDTH / 2, self.x))
@@ -57,6 +64,15 @@ class Player:
                     self.y = platform_top + self.HEIGHT / 2
                     self.vy = 0.0
                     self.on_ground = True
+        self.moving = abs(self.x - previous_x) > 0.1
+        self.air_time = 0.0 if self.on_ground else self.air_time + dt
+
+    def animation_frame(self):
+        if not self.on_ground:
+            return "jump", min(int(self.air_time * 10), 6)
+        if self.moving:
+            return "walk", int(self.animation_time * 12) % 7
+        return "idle", int(self.animation_time * 2.5) % 6
 
     def is_blocked_by(self, solids):
         left = self.x - self.WIDTH / 2
