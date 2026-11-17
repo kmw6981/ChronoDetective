@@ -23,4 +23,8 @@ python -m pip install pico2d
 - `R`: restart after completing the demo
 - `Esc`: quit
 
+## Demo stage
+
+The scrolling stage is 3,200 pixels wide. It has three bridges that exist in the past and two past consoles that open the matching shutters.
+
 The prototype uses simple shapes drawn in Pico2D so the first demo can run without external art or audio assets.
