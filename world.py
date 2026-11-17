@@ -6,8 +6,13 @@ class DemoWorld:
     HEIGHT = 540
     FLOOR_Y = 42
     GAPS = ((390, 548), (1320, 1480), (2220, 2400))
-    SWITCHES = (272, 1645)
-    DOORS = ((930, FLOOR_Y, 1030, 218), (1930, FLOOR_Y, 2030, 218))
+    SWITCHES = (272, 1645, 2580)
+    CONSOLE_STATES = ("PAST", "PAST", "PRESENT")
+    DOORS = (
+        (930, FLOOR_Y, 1030, 218),
+        (1930, FLOOR_Y, 2030, 218),
+        (2780, FLOOR_Y, 2880, 218),
+    )
     EXIT_X = 3090
 
     @property
