@@ -28,6 +28,7 @@ from pico2d import (
 )
 
 from player import Player
+from camera import Camera
 from time_manager import TimeManager
 from world import DemoWorld
 
@@ -41,8 +42,9 @@ def main():
     font = load_font("C:/Windows/Fonts/arial.ttf", 18)
     player = Player()
     world = DemoWorld()
+    camera = Camera(SCREEN_WIDTH)
     clock = TimeManager()
-    door_open = False
+    open_doors = set()
     complete = False
     transition_flash = 0.0
     message = "Find the control console in the past."
@@ -69,7 +71,7 @@ def main():
                     player.right = pressed
                 elif event.key == SDLK_SPACE and pressed:
                     target = TimeManager.PAST if clock.state == TimeManager.PRESENT else TimeManager.PRESENT
-                    if clock.switch(player, world.solids(target, door_open)):
+                    if clock.switch(player, world.solids(target, open_doors)):
                         transition_flash = 0.2
                         message = "Timeline shifted. Your position is unchanged."
                         message_time = 2.2
@@ -82,9 +84,13 @@ def main():
                 elif event.key in (SDLK_w, SDLK_UP) and pressed:
                     player.request_jump()
                 elif event.key == SDLK_e and pressed:
-                    if clock.state == TimeManager.PAST and abs(player.x - world.SWITCH_X) < 62:
-                        door_open = True
-                        message = "Past console activated. The present shutter is open!"
+                    nearby_switch = next(
+                        (index for index, x in enumerate(world.SWITCHES) if abs(player.x - x) < 62),
+                        None,
+                    )
+                    if clock.state == TimeManager.PAST and nearby_switch is not None:
+                        open_doors.add(nearby_switch)
+                        message = f"Past console {nearby_switch + 1} activated. A shutter is open!"
                         message_time = 3.5
                     else:
                         message = "The console only works in the past."
@@ -92,15 +98,16 @@ def main():
                 elif event.key == SDLK_r and pressed and complete:
                     player = Player()
                     clock = TimeManager()
-                    door_open = False
+                    open_doors.clear()
                     complete = False
                     message = "Find the control console in the past."
                     message_time = 4.0
 
-        solids = world.solids(clock.state, door_open)
+        solids = world.solids(clock.state, open_doors)
         if not complete:
-            player.update(dt, solids, (0, SCREEN_WIDTH))
-            if player.x > world.EXIT_X and door_open:
+            player.update(dt, solids, (0, world.WIDTH))
+            camera.follow(player.x, world.WIDTH)
+            if player.x > world.EXIT_X and len(open_doors) == len(world.DOORS):
                 complete = True
                 message = "CASE CLOSED  /  Demo complete  /  Press R to restart"
                 message_time = 999.0
@@ -109,31 +116,42 @@ def main():
         sky = (35, 69, 91) if past else (19, 27, 45)
         floor_color = (99, 130, 123) if past else (53, 72, 82)
         draw_rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, *sky, filled=True)
-        # Distant lab windows and broken silhouettes change with the timeline.
-        for x in (92, 184, 640, 722):
+        # Temporary parallax lab scenery; bitmap backgrounds replace this layer next.
+        first_window = int(camera.x // 240) - 1
+        last_window = int((camera.x + SCREEN_WIDTH) // 240) + 1
+        for index in range(first_window, last_window):
+            x = camera.screen_x(index * 240 + 92)
             draw_rectangle(x, 236, x + 56, 344, 67 if past else 42, 112 if past else 61, 127 if past else 70, filled=True)
             draw_rectangle(x + 7, 245, x + 49, 336, 143 if past else 64, 189 if past else 87, 179 if past else 100, filled=True)
-        draw_rectangle(0, 0, world.GAP_LEFT, world.FLOOR_Y, *floor_color, filled=True)
-        draw_rectangle(world.GAP_RIGHT, 0, SCREEN_WIDTH, world.FLOOR_Y, *floor_color, filled=True)
+        for x1, y1, x2, y2 in world.floor_segments:
+            draw_rectangle(camera.screen_x(x1), y1, camera.screen_x(x2), y2, *floor_color, filled=True)
         if past:
-            draw_rectangle(world.GAP_LEFT, 0, world.GAP_RIGHT, world.FLOOR_Y, 135, 155, 133, filled=True)
-            for x in range(world.GAP_LEFT + 16, world.GAP_RIGHT, 32):
-                draw_line(x, 0, x - 12, 42, 87, 112, 103)
-        # Past console; present version is dark and inactive.
-        console_color = (93, 206, 168) if past else (87, 99, 104)
-        draw_rectangle(world.SWITCH_X - 19, 42, world.SWITCH_X + 19, 124, *console_color, filled=True)
-        draw_circle(world.SWITCH_X, 151, 18, 240, 198, 119, filled=True)
-        draw_rectangle(world.SWITCH_X - 26, 126, world.SWITCH_X + 26, 137, 52, 69, 75, filled=True)
-        if not door_open:
-            draw_rectangle(*world.DOOR, 183, 94, 77, filled=True)
-            for y in range(58, 210, 24):
-                draw_line(800, y, 824, y, 226, 164, 105)
-        else:
-            draw_rectangle(800, 42, 824, 62, 82, 211, 165, filled=True)
-        draw_rectangle(world.EXIT_X, 42, 952, 144, 59, 166, 161, filled=True)
-        draw_rectangle(world.EXIT_X + 10, 54, 942, 132, 21, 38, 48, filled=True)
+            for left, right in world.GAPS:
+                x1, x2 = camera.screen_x(left), camera.screen_x(right)
+                draw_rectangle(x1, 0, x2, world.FLOOR_Y, 135, 155, 133, filled=True)
+                for x in range(int(x1) + 16, int(x2), 32):
+                    draw_line(x, 0, x - 12, 42, 87, 112, 103)
+        # Console and shutter positions stay fixed in world coordinates as the camera scrolls.
+        for index, switch_x in enumerate(world.SWITCHES):
+            sx = camera.screen_x(switch_x)
+            console_color = (93, 206, 168) if past else (87, 99, 104)
+            draw_rectangle(sx - 19, 42, sx + 19, 124, *console_color, filled=True)
+            draw_circle(sx, 151, 18, 240, 198, 119, filled=True)
+            draw_rectangle(sx - 26, 126, sx + 26, 137, 52, 69, 75, filled=True)
+            font.draw(sx - 14, 180, str(index + 1), (229, 234, 238))
+        for index, (x1, y1, x2, y2) in enumerate(world.DOORS):
+            sx1, sx2 = camera.screen_x(x1), camera.screen_x(x2)
+            if index not in open_doors:
+                draw_rectangle(sx1, y1, sx2, y2, 183, 94, 77, filled=True)
+                for y in range(58, 210, 24):
+                    draw_line(sx1, y, sx2, y, 226, 164, 105)
+            else:
+                draw_rectangle(sx1, 42, sx2, 62, 82, 211, 165, filled=True)
+        exit_x = camera.screen_x(world.EXIT_X)
+        draw_rectangle(exit_x, 42, exit_x + 42, 144, 59, 166, 161, filled=True)
+        draw_rectangle(exit_x + 10, 54, exit_x + 32, 132, 21, 38, 48, filled=True)
         draw_rectangle(
-            player.x - player.WIDTH / 2,
+            camera.screen_x(player.x) - player.WIDTH / 2,
             player.y - player.HEIGHT / 2,
             player.x + player.WIDTH / 2,
             player.y + player.HEIGHT / 2,
