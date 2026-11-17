@@ -7,7 +7,7 @@ class DemoWorld:
     FLOOR_Y = 42
     GAPS = ((390, 548), (1320, 1480), (2220, 2400))
     SWITCHES = (272, 1645)
-    DOORS = ((980, FLOOR_Y, 1004, 218), (1980, FLOOR_Y, 2004, 218))
+    DOORS = ((930, FLOOR_Y, 1030, 218), (1930, FLOOR_Y, 2030, 218))
     EXIT_X = 3090
 
     @property
