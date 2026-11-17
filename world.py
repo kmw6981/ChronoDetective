@@ -2,17 +2,27 @@
 
 
 class DemoWorld:
+    WIDTH = 3200
+    HEIGHT = 540
     FLOOR_Y = 42
-    GAP_LEFT = 390
-    GAP_RIGHT = 548
-    SWITCH_X = 272
-    DOOR = (800, FLOOR_Y, 824, 218)
-    EXIT_X = 910
+    GAPS = ((390, 548), (1320, 1480), (2220, 2400))
+    SWITCHES = (272, 1645)
+    DOORS = ((980, FLOOR_Y, 1004, 218), (1980, FLOOR_Y, 2004, 218))
+    EXIT_X = 3090
 
-    def solids(self, time_state, door_open):
-        ground = [(0, 0, self.GAP_LEFT, self.FLOOR_Y), (self.GAP_RIGHT, 0, 960, self.FLOOR_Y)]
+    @property
+    def floor_segments(self):
+        segments = []
+        start = 0
+        for gap_left, gap_right in self.GAPS:
+            segments.append((start, 0, gap_left, self.FLOOR_Y))
+            start = gap_right
+        segments.append((start, 0, self.WIDTH, self.FLOOR_Y))
+        return segments
+
+    def solids(self, time_state, open_doors):
+        ground = list(self.floor_segments)
         if time_state == "PAST":
-            ground.append((self.GAP_LEFT, 0, self.GAP_RIGHT, self.FLOOR_Y))
-        if not door_open:
-            ground.append(self.DOOR)
+            ground.extend((left, 0, right, self.FLOOR_Y) for left, right in self.GAPS)
+        ground.extend(door for index, door in enumerate(self.DOORS) if index not in open_doors)
         return ground
