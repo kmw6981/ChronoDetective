@@ -175,7 +175,15 @@ def main():
             150,
             240,
         )
-        assets.detective.draw(camera.screen_x(player.x), player.y + 5, 78, 72)
+        animation, frame = player.animation_frame()
+        assets.draw_player(
+            animation,
+            frame,
+            camera.screen_x(player.x),
+            player.y + 5,
+            64,
+            player.facing_left,
+        )
         font.draw(28, SCREEN_HEIGHT - 42, "CHRONO DETECTIVE", (229, 234, 238))
         font.draw(28, SCREEN_HEIGHT - 70, "A / D MOVE   W / UP JUMP   SPACE SHIFT TIME   E USE   ESC QUIT", (163, 177, 190))
         state_color = (151, 231, 191) if past else (194, 205, 214)
