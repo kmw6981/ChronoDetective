@@ -23,8 +23,20 @@ class Player:
 
     def update(self, dt, solids, bounds):
         self.vx = (int(self.right) - int(self.left)) * self.SPEED
+        previous_x = self.x
         self.x += self.vx * dt
         self.x = max(bounds[0] + self.WIDTH / 2, min(bounds[1] - self.WIDTH / 2, self.x))
+        if self.is_blocked_by(solids):
+            if self.vx > 0:
+                for x1, y1, x2, y2 in solids:
+                    if self.y - self.HEIGHT / 2 < y2 and self.y + self.HEIGHT / 2 > y1:
+                        if previous_x + self.WIDTH / 2 <= x1:
+                            self.x = min(self.x, x1 - self.WIDTH / 2)
+            elif self.vx < 0:
+                for x1, y1, x2, y2 in solids:
+                    if self.y - self.HEIGHT / 2 < y2 and self.y + self.HEIGHT / 2 > y1:
+                        if previous_x - self.WIDTH / 2 >= x2:
+                            self.x = max(self.x, x2 + self.WIDTH / 2)
 
         if self.jump_requested and self.on_ground:
             self.vy = self.JUMP_SPEED
