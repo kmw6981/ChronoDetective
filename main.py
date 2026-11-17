@@ -36,6 +36,8 @@ from world import DemoWorld
 
 SCREEN_WIDTH = 960
 SCREEN_HEIGHT = 540
+FALL_DEATH_Y = -120
+DEATH_MESSAGE_SECONDS = 1.6
 
 
 def main():
@@ -48,6 +50,7 @@ def main():
     clock = TimeManager()
     open_doors = set()
     complete = False
+    death_timer = 0.0
     transition_flash = 0.0
     message = "Find the control console in the past."
     message_time = 4.0
@@ -61,10 +64,20 @@ def main():
         clock.update(dt)
         message_time = max(0.0, message_time - dt)
         transition_flash = max(0.0, transition_flash - dt)
+        if death_timer > 0:
+            death_timer = max(0.0, death_timer - dt)
+            if death_timer == 0:
+                player = Player()
+                clock = TimeManager()
+                camera.follow(player.x, world.WIDTH)
+                message = "Rewound to the entrance. Try another route."
+                message_time = 2.5
 
         for event in get_events():
             if event.type == SDL_QUIT or (event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE):
                 running = False
+            elif death_timer > 0:
+                continue
             elif event.type in (SDL_KEYDOWN, SDL_KEYUP):
                 pressed = event.type == SDL_KEYDOWN
                 if event.key in (SDLK_a, SDLK_LEFT):
@@ -106,10 +119,14 @@ def main():
                     message_time = 4.0
 
         solids = world.solids(clock.state, open_doors)
-        if not complete:
+        if not complete and death_timer == 0:
             player.update(dt, solids, (0, world.WIDTH))
             camera.follow(player.x, world.WIDTH)
-            if player.x > world.EXIT_X and len(open_doors) == len(world.DOORS):
+            if player.y < FALL_DEATH_Y:
+                death_timer = DEATH_MESSAGE_SECONDS
+                message = "YOU DIED"
+                message_time = DEATH_MESSAGE_SECONDS
+            elif player.x > world.EXIT_X and len(open_doors) == len(world.DOORS):
                 complete = True
                 message = "CASE CLOSED  /  Demo complete  /  Press R to restart"
                 message_time = 999.0
@@ -195,6 +212,10 @@ def main():
         if transition_flash > 0:
             alpha = int(150 * transition_flash / 0.2)
             draw_rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 255, 249, 220, alpha, True)
+        if death_timer > 0:
+            draw_rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 8, 12, 22, 205, True)
+            font.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 + 18, "YOU DIED", (255, 126, 132))
+            font.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 18, "Rewinding to the entrance...", (230, 220, 197))
         update_canvas()
 
     close_canvas()
