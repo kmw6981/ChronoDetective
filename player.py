@@ -2,8 +2,8 @@
 
 
 class Player:
-    WIDTH = 28
-    HEIGHT = 42
+    WIDTH = 32
+    HEIGHT = 48
     SPEED = 250.0
     JUMP_SPEED = 520.0
     GRAVITY = 1450.0
