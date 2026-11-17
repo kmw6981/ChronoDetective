@@ -44,6 +44,7 @@ def main():
     clock = TimeManager()
     door_open = False
     complete = False
+    transition_flash = 0.0
     message = "Find the control console in the past."
     message_time = 4.0
     running = True
@@ -55,6 +56,7 @@ def main():
         previous = now
         clock.update(dt)
         message_time = max(0.0, message_time - dt)
+        transition_flash = max(0.0, transition_flash - dt)
 
         for event in get_events():
             if event.type == SDL_QUIT or (event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE):
@@ -68,6 +70,7 @@ def main():
                 elif event.key == SDLK_SPACE and pressed:
                     target = TimeManager.PAST if clock.state == TimeManager.PRESENT else TimeManager.PRESENT
                     if clock.switch(player, world.solids(target, door_open)):
+                        transition_flash = 0.2
                         message = "Timeline shifted. Your position is unchanged."
                         message_time = 2.2
                     elif clock.last_switch_rejected:
@@ -147,6 +150,9 @@ def main():
         draw_line(927, 498, 927, 498 + int(14 * (1 - clock.cooldown_ratio)), *state_color)
         if message_time > 0:
             font.draw(28, 24, message, (255, 216, 149) if not complete else (151, 231, 191))
+        if transition_flash > 0:
+            alpha = int(150 * transition_flash / 0.2)
+            draw_rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 255, 249, 220, alpha, True)
         update_canvas()
 
     close_canvas()
