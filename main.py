@@ -103,13 +103,18 @@ def main():
                         (index for index, x in enumerate(world.SWITCHES) if abs(player.x - x) < 62),
                         None,
                     )
-                    if clock.state == TimeManager.PAST and nearby_switch is not None:
+                    if nearby_switch is not None and clock.state == world.CONSOLE_STATES[nearby_switch]:
                         open_doors.add(nearby_switch)
-                        message = f"Past console {nearby_switch + 1} activated. A shutter is open!"
+                        state_name = "Past" if clock.state == TimeManager.PAST else "Present"
+                        message = f"{state_name} console {nearby_switch + 1} activated. A shutter is open!"
                         message_time = 3.5
-                    else:
-                        message = "The console only works in the past."
+                    elif nearby_switch is not None:
+                        required = world.CONSOLE_STATES[nearby_switch].title()
+                        message = f"This console only works in the {required.lower()}."
                         message_time = 2.0
+                    else:
+                        message = "No console nearby."
+                        message_time = 1.5
                 elif event.key == SDLK_r and pressed and complete:
                     player = Player()
                     clock = TimeManager()
@@ -154,20 +159,22 @@ def main():
                 )
                 world_x += width
 
-        for left, right in world.GAPS:
-            assets.draw_tile(
-                1,
-                0 if past else 1,
-                camera.screen_x((left + right) / 2),
-                33,
-                right - left,
-                90,
-            )
+        if past:
+            for left, right in world.GAPS:
+                assets.draw_tile(
+                    1,
+                    0,
+                    camera.screen_x((left + right) / 2),
+                    33,
+                    right - left,
+                    90,
+                )
 
-        for switch_x in world.SWITCHES:
+        for index, switch_x in enumerate(world.SWITCHES):
+            console_powered = clock.state == world.CONSOLE_STATES[index] or index in open_doors
             assets.draw_tile(
                 2,
-                0 if past else 1,
+                0 if console_powered else 1,
                 camera.screen_x(switch_x),
                 99,
                 132,
