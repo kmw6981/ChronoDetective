@@ -20,29 +20,44 @@ class GameAssets:
         self.cell_width = self.tiles.w / self.ATLAS_COLUMNS
         self.cell_height = self.tiles.h // self.ATLAS_ROWS
         self.player_frames = {
-            "idle": self._make_frames(
-                ((120, 300), (325, 505), (545, 715), (780, 955), (995, 1170), (1225, 1405)),
-                346,
-                539,
+            "idle": self._frame_rects(
+                (
+                    (133, 288, 346, 531),
+                    (341, 505, 346, 534),
+                    (561, 715, 350, 534),
+                    (795, 952, 346, 534),
+                    (1010, 1170, 346, 534),
+                    (1238, 1401, 346, 535),
+                )
             ),
-            "walk": self._make_frames(
-                ((130, 295), (320, 475), (490, 655), (685, 835), (875, 1030), (1060, 1225), (1260, 1420)),
-                584,
-                767,
+            "walk": self._frame_rects(
+                (
+                    (130, 295, 584, 767),
+                    (320, 475, 584, 767),
+                    (490, 655, 584, 767),
+                    (685, 835, 584, 767),
+                    (875, 1030, 584, 767),
+                    (1060, 1225, 584, 767),
+                    (1260, 1420, 584, 767),
+                )
             ),
-            "jump": self._make_frames(
-                ((125, 275), (338, 492), (500, 660), (685, 852), (855, 1036), (1054, 1226), (1260, 1430)),
-                801,
-                1024,
+            "jump": self._frame_rects(
+                (
+                    (125, 275, 801, 993),
+                    (338, 488, 807, 977),
+                    (505, 660, 801, 973),
+                    (685, 851, 801, 978),
+                    (858, 1036, 801, 992),
+                    (1054, 1226, 811, 990),
+                    (1260, 1430, 835, 996),
+                )
             ),
         }
 
-    def _make_frames(self, horizontal_cells, visual_top, visual_bottom):
-        source_bottom = self.detective_sheet.h - visual_bottom
-        source_height = visual_bottom - visual_top
+    def _frame_rects(self, visible_bounds):
         return [
-            (left, source_bottom, right - left, source_height)
-            for left, right in horizontal_cells
+            (left, self.detective_sheet.h - bottom, right - left, bottom - top)
+            for left, right, top, bottom in visible_bounds
         ]
 
     def draw_player(self, animation, frame, x, y, height, facing_left):
