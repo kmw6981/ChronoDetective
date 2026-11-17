@@ -27,4 +27,4 @@ python -m pip install pico2d
 
 The scrolling stage is 3,200 pixels wide. It has three bridges that exist in the past and two past consoles that open the matching shutters.
 
-The game uses PNG artwork in `assets/`: the detective sprite, separate Past and Present lab panoramas, and a transparent tileset for floors, bridges, consoles, and shutters.
+The game uses PNG artwork in `assets/`: `detective_spr.png` supplies the Idle, Walk, and Jump animations; separate Past and Present lab panoramas and a transparent tileset supply the map visuals.
