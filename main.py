@@ -29,6 +29,7 @@ from pico2d import (
 
 from player import Player
 from camera import Camera
+from game_assets import GameAssets
 from time_manager import TimeManager
 from world import DemoWorld
 
@@ -40,6 +41,7 @@ SCREEN_HEIGHT = 540
 def main():
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
     font = load_font("C:/Windows/Fonts/arial.ttf", 18)
+    assets = GameAssets()
     player = Player()
     world = DemoWorld()
     camera = Camera(SCREEN_WIDTH)
@@ -113,53 +115,67 @@ def main():
                 message_time = 999.0
         clear_canvas()
         past = clock.state == TimeManager.PAST
-        sky = (35, 69, 91) if past else (19, 27, 45)
-        floor_color = (99, 130, 123) if past else (53, 72, 82)
-        draw_rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, *sky, filled=True)
-        # Temporary parallax lab scenery; bitmap backgrounds replace this layer next.
-        first_window = int(camera.x // 240) - 1
-        last_window = int((camera.x + SCREEN_WIDTH) // 240) + 1
-        for index in range(first_window, last_window):
-            x = camera.screen_x(index * 240 + 92)
-            draw_rectangle(x, 236, x + 56, 344, 67 if past else 42, 112 if past else 61, 127 if past else 70, filled=True)
-            draw_rectangle(x + 7, 245, x + 49, 336, 143 if past else 64, 189 if past else 87, 179 if past else 100, filled=True)
-        for x1, y1, x2, y2 in world.floor_segments:
-            draw_rectangle(camera.screen_x(x1), y1, camera.screen_x(x2), y2, *floor_color, filled=True)
-        if past:
-            for left, right in world.GAPS:
-                x1, x2 = camera.screen_x(left), camera.screen_x(right)
-                draw_rectangle(x1, 0, x2, world.FLOOR_Y, 135, 155, 133, filled=True)
-                for x in range(int(x1) + 16, int(x2), 32):
-                    draw_line(x, 0, x - 12, 42, 87, 112, 103)
-        # Console and shutter positions stay fixed in world coordinates as the camera scrolls.
-        for index, switch_x in enumerate(world.SWITCHES):
-            sx = camera.screen_x(switch_x)
-            console_color = (93, 206, 168) if past else (87, 99, 104)
-            draw_rectangle(sx - 19, 42, sx + 19, 124, *console_color, filled=True)
-            draw_circle(sx, 151, 18, 240, 198, 119, filled=True)
-            draw_rectangle(sx - 26, 126, sx + 26, 137, 52, 69, 75, filled=True)
-            font.draw(sx - 14, 180, str(index + 1), (229, 234, 238))
-        for index, (x1, y1, x2, y2) in enumerate(world.DOORS):
-            sx1, sx2 = camera.screen_x(x1), camera.screen_x(x2)
-            if index not in open_doors:
-                draw_rectangle(sx1, y1, sx2, y2, 183, 94, 77, filled=True)
-                for y in range(58, 210, 24):
-                    draw_line(sx1, y, sx2, y, 226, 164, 105)
-            else:
-                draw_rectangle(sx1, 42, sx2, 62, 82, 211, 165, filled=True)
-        exit_x = camera.screen_x(world.EXIT_X)
-        draw_rectangle(exit_x, 42, exit_x + 42, 144, 59, 166, 161, filled=True)
-        draw_rectangle(exit_x + 10, 54, exit_x + 32, 132, 21, 38, 48, filled=True)
-        draw_rectangle(
-            camera.screen_x(player.x) - player.WIDTH / 2,
-            player.y - player.HEIGHT / 2,
-            player.x + player.WIDTH / 2,
-            player.y + player.HEIGHT / 2,
-            236,
-            185,
-            104,
-            filled=True,
+        assets.draw_background(
+            clock.state,
+            camera.screen_x(world.WIDTH / 2),
+            world.WIDTH,
+            SCREEN_HEIGHT,
         )
+        floor_row = 0 if past else 1
+        for x1, _, x2, _ in world.floor_segments:
+            world_x = x1
+            while world_x < x2:
+                width = min(220, x2 - world_x)
+                assets.draw_tile(
+                    0,
+                    floor_row,
+                    camera.screen_x(world_x + width / 2),
+                    40,
+                    width,
+                    80,
+                    assets.cell_width * width / 220,
+                )
+                world_x += width
+
+        for left, right in world.GAPS:
+            assets.draw_tile(
+                1,
+                0 if past else 1,
+                camera.screen_x((left + right) / 2),
+                33,
+                right - left,
+                90,
+            )
+
+        for switch_x in world.SWITCHES:
+            assets.draw_tile(
+                2,
+                0 if past else 1,
+                camera.screen_x(switch_x),
+                99,
+                132,
+                126,
+            )
+
+        for index, (x1, _, x2, _) in enumerate(world.DOORS):
+            assets.draw_tile(
+                3,
+                1 if index in open_doors else 0,
+                camera.screen_x((x1 + x2) / 2),
+                133,
+                150,
+                240,
+            )
+
+        assets.draw_tile(
+            3,
+            1,
+            camera.screen_x(world.EXIT_X + 24),
+            133,
+            150,
+            240,
+        )
+        assets.detective.draw(camera.screen_x(player.x), player.y + 5, 78, 72)
         font.draw(28, SCREEN_HEIGHT - 42, "CHRONO DETECTIVE", (229, 234, 238))
         font.draw(28, SCREEN_HEIGHT - 70, "A / D MOVE   W / UP JUMP   SPACE SHIFT TIME   E USE   ESC QUIT", (163, 177, 190))
         state_color = (151, 231, 191) if past else (194, 205, 214)
