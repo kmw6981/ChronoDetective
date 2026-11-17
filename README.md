@@ -27,4 +27,4 @@ python -m pip install pico2d
 
 The scrolling stage is 3,200 pixels wide. It has three bridges that exist in the past and two past consoles that open the matching shutters.
 
-The prototype uses simple shapes drawn in Pico2D so the first demo can run without external art or audio assets.
+The game uses PNG artwork in `assets/`: the detective sprite, separate Past and Present lab panoramas, and a transparent tileset for floors, bridges, consoles, and shutters.
