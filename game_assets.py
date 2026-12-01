@@ -16,6 +16,11 @@ class GameAssets:
         self.detective_sheet = load_image(str(ASSET_DIR / "detective_spr.png"))
         self.past_background = load_image(str(ASSET_DIR / "past_lab.png"))
         self.present_background = load_image(str(ASSET_DIR / "present_lab.png"))
+        self.map_backgrounds = (
+            (self.past_background, self.present_background),
+            (load_image(str(ASSET_DIR / "greenhouse_past.png")), load_image(str(ASSET_DIR / "greenhouse_present.png"))),
+            (load_image(str(ASSET_DIR / "security_past.png")), load_image(str(ASSET_DIR / "security_present.png"))),
+        )
         self.tiles = load_image(str(ASSET_DIR / "lab_tileset_clean.png"))
         self.seedling = load_image(str(ASSET_DIR / "seedling_device.png"))
         self.time_tree = load_image(str(ASSET_DIR / "time_tree.png"))
@@ -104,16 +109,17 @@ class GameAssets:
     def draw_evidence_clue(self, x, y):
         self.evidence_clue.draw(x, y, 56, 64)
 
-    def draw_background(self, time_state, camera_x, world_width, screen_width, screen_height):
-        image = self.past_background if time_state == "PAST" else self.present_background
-        crop_width = round(image.w * screen_width / world_width)
-        source_left = round(image.w * camera_x / world_width)
+    def draw_background(self, map_index, time_state, camera_x, camera_y, world_width, world_height, screen_width, screen_height):
+        image = self.map_backgrounds[map_index][0 if time_state == "PAST" else 1]
+        crop_width = min(image.w, round(image.w * screen_width / world_width))
+        crop_height = min(image.h, round(image.h * screen_height / world_height))
+        source_left = round((image.w - crop_width) * camera_x / max(1, world_width - screen_width))
+        source_bottom = round((image.h - crop_height) * camera_y / max(1, world_height - screen_height))
         source_left = max(0, min(image.w - crop_width, source_left))
-        crop_height = round(crop_width * screen_height / screen_width)
-        crop_bottom = image.h - crop_height
+        source_bottom = max(0, min(image.h - crop_height, source_bottom))
         image.clip_draw(
             source_left,
-            crop_bottom,
+            source_bottom,
             crop_width,
             crop_height,
             screen_width / 2,
