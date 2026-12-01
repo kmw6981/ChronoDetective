@@ -30,6 +30,7 @@ from pico2d import (
 from player import Player
 from camera import Camera
 from game_assets import GameAssets
+from audio_manager import AudioManager
 from time_manager import TimeManager
 from world import DemoWorld
 
@@ -48,6 +49,8 @@ def main():
     world = DemoWorld()
     camera = Camera(SCREEN_WIDTH)
     clock = TimeManager()
+    audio = AudioManager()
+    audio.set_timeline(clock.state)
     complete = False
     death_timer = 0.0
     transition_flash = 0.0
@@ -93,6 +96,8 @@ def main():
                         bounds=(0, world.WIDTH),
                     ):
                         transition_flash = 0.2
+                        audio.play_time_shift()
+                        audio.set_timeline(clock.state)
                         message = (
                             "Timeline shifted. Moved to the nearest safe spot."
                             if clock.last_switch_corrected
@@ -113,6 +118,7 @@ def main():
                 elif event.key == SDLK_r and pressed and complete:
                     player = Player()
                     clock = TimeManager()
+                    audio.set_timeline(clock.state)
                     world.reset()
                     current_stage = world.stage_index_at(player.x)
                     complete = False
@@ -263,6 +269,7 @@ def main():
             font.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 18, "Rewinding to the entrance...", (230, 220, 197))
         update_canvas()
 
+    audio.stop()
     close_canvas()
 
 
