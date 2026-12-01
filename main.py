@@ -52,6 +52,7 @@ def main():
     complete = False
     death_timer = 0.0
     transition_flash = 0.0
+    current_stage = world.stage_index_at(player.x)
     message = "Find the control console in the past."
     message_time = 4.0
     running = True
@@ -69,6 +70,7 @@ def main():
             if death_timer == 0:
                 player = Player()
                 clock = TimeManager()
+                current_stage = world.stage_index_at(player.x)
                 camera.follow(player.x, world.WIDTH)
                 message = "Rewound to the entrance. Try another route."
                 message_time = 2.5
@@ -119,6 +121,7 @@ def main():
                     player = Player()
                     clock = TimeManager()
                     open_doors.clear()
+                    current_stage = world.stage_index_at(player.x)
                     complete = False
                     message = "Find the control console in the past."
                     message_time = 4.0
@@ -127,6 +130,12 @@ def main():
         if not complete and death_timer == 0:
             player.update(dt, solids, (0, world.WIDTH))
             camera.follow(player.x, world.WIDTH)
+            player_stage = world.stage_index_at(player.x)
+            if player_stage != current_stage:
+                current_stage = player_stage
+                stage_name = world.STAGES[current_stage][2]
+                message = f"Stage {current_stage + 1}: {stage_name}"
+                message_time = 2.8
             if player.y < FALL_DEATH_Y:
                 death_timer = DEATH_MESSAGE_SECONDS
                 message = "YOU DIED"
@@ -210,8 +219,25 @@ def main():
         )
         font.draw(28, SCREEN_HEIGHT - 42, "CHRONO DETECTIVE", (229, 234, 238))
         font.draw(28, SCREEN_HEIGHT - 70, "A / D MOVE   W / UP JUMP   SPACE SHIFT TIME   E USE   ESC QUIT", (163, 177, 190))
+        stage_index = world.stage_index_at(player.x)
+        _, _, stage_name, stage_objective = world.STAGES[stage_index]
+        stage_color = (229, 205, 158) if past else (190, 211, 223)
+        font.draw(
+            28,
+            SCREEN_HEIGHT - 104,
+            f"STAGE {stage_index + 1} / {len(world.STAGES)}   {stage_name}",
+            stage_color,
+        )
+        objective = (
+            "Console online. Continue through the shutter."
+            if stage_index in open_doors
+            else stage_objective
+        )
+        font.draw(28, SCREEN_HEIGHT - 128, objective, (180, 193, 202))
         state_color = (151, 231, 191) if past else (194, 205, 214)
         font.draw(778, SCREEN_HEIGHT - 42, clock.state, state_color)
+        chrono_status = "READY" if clock.cooldown == 0 else f"RECHARGING {clock.cooldown:.1f}s"
+        font.draw(778, SCREEN_HEIGHT - 70, chrono_status, state_color)
         draw_circle(927, 498, 18, *state_color, filled=False)
         draw_line(927, 498, 927, 498 + int(14 * (1 - clock.cooldown_ratio)), *state_color)
         if message_time > 0:
