@@ -136,7 +136,7 @@ def main():
         ):
             # The bitmap has transparent padding above each platform top.
             # Offset by that padding so its visible surface meets the collider.
-            surface_offset = 8 if floor_row == 0 else 19
+            surface_offset = 8 if floor_row == 0 else 3
             assets.draw_tile(
                 0, floor_row, camera.screen_x(x + width / 2), camera.screen_y(top - surface_offset),
                 width, 80, assets.cell_width * width / world.tile_map.TILE_WIDTH,
