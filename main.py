@@ -178,7 +178,6 @@ def main():
         clear_canvas()
         if screen_state == "TITLE":
             assets.title_screen.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT)
-            font.draw(376, 258, "PRESS ENTER TO START", (255, 216, 149))
             update_canvas()
             continue
         if screen_state == "CLEAR":
