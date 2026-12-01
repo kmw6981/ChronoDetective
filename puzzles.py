@@ -153,9 +153,9 @@ class ClockworkLift:
         half_width = self.width / 2
         return (self.x - half_width, self.y - self.THICKNESS, self.x + half_width, self.y)
 
-    def update(self, dt, powered):
+    def update(self, dt, running):
         self.previous_y = self.y
-        if not powered or self.high_y <= self.low_y:
+        if not running or self.high_y <= self.low_y:
             return
         self.y += self.speed * self.direction * dt
         if self.y >= self.high_y:

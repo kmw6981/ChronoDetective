@@ -130,8 +130,9 @@ class DemoWorld:
     def update(self, dt, player=None, time_state=None):
         self.guard_robot.update(dt)
         if self.clockwork_lift is not None:
-            self.clockwork_lift.update(dt, self.generator.powered)
-            if player is not None and time_state == "PRESENT" and self.generator.powered:
+            lift_running = self.generator.powered and time_state == "PRESENT"
+            self.clockwork_lift.update(dt, lift_running)
+            if player is not None and lift_running:
                 self.clockwork_lift.carry_player(player)
                 if player.on_ground and abs(player.y - player.HEIGHT / 2 - self.clockwork_lift.y) <= 4:
                     self.lift_used = True

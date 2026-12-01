@@ -18,7 +18,9 @@ class TileMap:
         )
         if time_state == "PRESENT" and world.time_tree.watered:
             boxes.append(world.time_tree.platform_bounds)
-        if time_state == "PRESENT" and world.clockwork_lift is not None and world.generator.powered:
+        # Keep the powered lift as a parked, same-height landing in the past.
+        # It only moves in the present, so time shifts cannot change its level.
+        if world.clockwork_lift is not None and world.generator.powered:
             boxes.append(world.clockwork_lift.bounds)
         boxes.extend(
             shutter.bounds
