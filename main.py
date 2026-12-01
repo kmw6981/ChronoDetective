@@ -23,6 +23,17 @@ FALL_DEATH_Y = -120
 DEATH_MESSAGE_SECONDS = 1.6
 
 
+def draw_world_badge(font, center_x, center_y, label, enabled, accent):
+    text_color = accent if enabled else (145, 158, 169)
+    width = max(124, len(label) * 18 + 30)
+    left = center_x - width / 2
+    right = center_x + width / 2
+    draw_rectangle(left, center_y - 14, right, center_y + 14, 8, 18, 29, 232, True)
+    draw_line(left + 4, center_y + 13, right - 4, center_y + 13, *accent)
+    draw_circle(left + 12, center_y, 4, *text_color, filled=True)
+    font.draw(left + 24, center_y - 6, label, text_color)
+
+
 def main():
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
     font = load_font("C:/Windows/Fonts/malgun.ttf", 18)
@@ -184,18 +195,54 @@ def main():
             generator_draw_y = generator_surface + 54
             if camera.is_visible(world.generator.x, generator_draw_y, 180, 120, 8):
                 assets.draw_generator(camera.screen_x(world.generator.x), camera.screen_y(generator_surface))
+                if world.generator.powered:
+                    label = "과거 수리 완료" if clock.state == TimeManager.PAST else "현재 승강기 연결"
+                    active = True
+                    accent = (151, 231, 191) if clock.state == TimeManager.PAST else (94, 231, 222)
+                elif clock.state == TimeManager.PAST:
+                    label, active, accent = "과거 · E 수리", True, (247, 195, 103)
+                else:
+                    label, active, accent = "과거에서 수리", False, (247, 195, 103)
+                draw_world_badge(
+                    font, camera.screen_x(world.generator.x), camera.screen_y(generator_surface + 132),
+                    label, active, accent,
+                )
         if world.waterwheel.x > -1000:
             wheel_surface = world.tile_map.surface_height_at(world.waterwheel.x)
             wheel_draw_y = wheel_surface + 54
             if camera.is_visible(world.waterwheel.x, wheel_draw_y, 190, 128, 8):
                 assets.draw_waterwheel(camera.screen_x(world.waterwheel.x), camera.screen_y(wheel_surface))
-        if world.clockwork_lift is not None and world.generator.powered:
+                wheel_ready = clock.state == TimeManager.PAST and not world.waterwheel.opened
+                wheel_label = "과거 · E 밸브" if wheel_ready else "과거에서 밸브 조작"
+                if world.waterwheel.opened:
+                    wheel_label = "급수 밸브 열림"
+                draw_world_badge(
+                    font, camera.screen_x(world.waterwheel.x), camera.screen_y(wheel_surface + 142),
+                    wheel_label, wheel_ready or world.waterwheel.opened, (111, 221, 195),
+                )
+        if world.clockwork_lift is not None:
             lift = world.clockwork_lift
             lift_width, lift_height, lift_draw_y = assets.clockwork_lift_layout(lift.y, lift.width)
             if camera.is_visible(lift.x, lift_draw_y, lift_width, lift_height, 8):
                 assets.draw_clockwork_lift(
                     camera.screen_x(lift.x), camera.screen_y(lift_draw_y), lift_width, lift_height,
                 )
+                lift_active = world.generator.powered and clock.state == TimeManager.PRESENT
+                if not world.generator.powered:
+                    lift_label = "과거에서 발전기 수리" if clock.state == TimeManager.PRESENT else "발전기 복구 후 이용"
+                    lift_color = (155, 165, 173)
+                elif clock.state == TimeManager.PRESENT:
+                    lift_label, lift_color = "현재 · 탑승 가능", (94, 231, 222)
+                else:
+                    lift_label, lift_color = "현재에서 탑승", (247, 195, 103)
+                if lift_active:
+                    draw_line(
+                        camera.screen_x(lift.x - lift.width / 2), camera.screen_y(lift.y + 3),
+                        camera.screen_x(lift.x + lift.width / 2), camera.screen_y(lift.y + 3),
+                        *lift_color,
+                    )
+                lift_badge_y = camera.screen_y(lift.y + lift_height / 2 + 26)
+                draw_world_badge(font, camera.screen_x(lift.x), lift_badge_y, lift_label, lift_active, lift_color)
         if world.map_index == 2:
             robot_x = world.guard_robot.x if clock.state == "PAST" else world.guard_robot.start_x
             robot_route_y = world.guard_robot.route_y
