@@ -229,6 +229,12 @@ def main():
                 150,
                 240,
             )
+        for clue in world.clues:
+            if not clue.collected and camera.is_visible(clue.x, 56, SCREEN_WIDTH, padding=8):
+                assets.draw_evidence_clue(
+                    camera.screen_x(clue.x),
+                    world.FLOOR_Y + 28,
+                )
         animation, frame = player.animation_frame()
         assets.draw_player(
             animation,
@@ -251,10 +257,19 @@ def main():
         )
         if stage_index in world.open_doors:
             objective = "Console online. Continue through the shutter."
-        elif stage_index == 1 and world.time_tree.watered:
-            objective = "Return to the past and activate the linked console."
         elif stage_index == 1:
-            objective = "Find the seedling and water it in the past."
+            if not world.time_tree.watered:
+                objective = (
+                    "Water the seedling in the past."
+                    if world.clues[stage_index].collected
+                    else "Water the seedling in the past. Recover this stage's evidence."
+                )
+            elif not world.clues[stage_index].collected:
+                objective = "Evidence outstanding. Press E near the report."
+            else:
+                objective = "Activate the linked console in the past."
+        elif not world.clues[stage_index].collected:
+            objective = f"Activate the console and recover the stage {stage_index + 1} evidence."
         else:
             objective = stage_objective
         font.draw(28, SCREEN_HEIGHT - 128, objective, (180, 193, 202))
@@ -262,6 +277,8 @@ def main():
         font.draw(778, SCREEN_HEIGHT - 42, clock.state, state_color)
         chrono_status = "READY" if clock.cooldown == 0 else f"RECHARGING {clock.cooldown:.1f}s"
         font.draw(778, SCREEN_HEIGHT - 70, chrono_status, state_color)
+        collected_clues = sum(clue.collected for clue in world.clues)
+        font.draw(778, SCREEN_HEIGHT - 104, f"EVIDENCE {collected_clues} / {len(world.clues)}", (229, 205, 158))
         draw_circle(927, 498, 18, *state_color, filled=False)
         draw_line(927, 498, 927, 498 + int(14 * (1 - clock.cooldown_ratio)), *state_color)
         if message_time > 0:

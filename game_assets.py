@@ -21,6 +21,7 @@ class GameAssets:
         self.time_tree = load_image(str(ASSET_DIR / "time_tree.png"))
         self.guard_robot = load_image(str(ASSET_DIR / "guard_robot.png"))
         self.guard_robot_wreckage = load_image(str(ASSET_DIR / "guard_robot_wreckage.png"))
+        self.evidence_clue = load_image(str(ASSET_DIR / "evidence_clue.png"))
         self.cell_width = self.tiles.w / self.ATLAS_COLUMNS
         self.cell_height = self.tiles.h // self.ATLAS_ROWS
         self.player_frames = {
@@ -92,6 +93,9 @@ class GameAssets:
             self.guard_robot.draw(x, y + 43, 96, 96)
         else:
             self.guard_robot_wreckage.draw(x, y + 26, 112, 80)
+
+    def draw_evidence_clue(self, x, y):
+        self.evidence_clue.draw(x, y, 56, 64)
 
     def draw_background(self, time_state, camera_x, world_width, screen_width, screen_height):
         image = self.past_background if time_state == "PAST" else self.present_background
