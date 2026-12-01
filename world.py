@@ -1,5 +1,7 @@
 """The demo room's aligned past and present geometry."""
 
+from puzzles import CollapsedBridge, GuardRobot, SecurityConsole, SecurityShutter, TimeTree
+
 
 class DemoWorld:
     WIDTH = 3200
@@ -10,9 +12,9 @@ class DemoWorld:
     CONSOLE_STATES = ("PAST", "PAST", "PRESENT")
     # Three connected puzzle stages. Each ends at the shutter that gates it.
     STAGES = (
-        (0, 1030, "ARCHIVE BRIDGE", "Shift to the past and activate the console."),
-        (1030, 2030, "COLLAPSED LAB", "Cross the bridge in the past, then open the shutter."),
-        (2030, WIDTH, "POWER RESTORATION", "Use the present console to reach the exit."),
+        (0, 1030, "ARCHIVE BRIDGE", "Activate the past console and cross the bridge."),
+        (1030, 2030, "TIME TREE", "Water the seedling in the past to unlock this shutter."),
+        (2030, WIDTH, "ROBOT SECURITY", "Use the present console and avoid the patrol robot."),
     )
     DOORS = (
         (930, FLOOR_Y, 1030, 218),
@@ -20,6 +22,20 @@ class DemoWorld:
         (2780, FLOOR_Y, 2880, 218),
     )
     EXIT_X = 3090
+
+    def __init__(self):
+        self.bridges = [CollapsedBridge(left, right, self.FLOOR_Y) for left, right in self.GAPS]
+        self.consoles = [
+            SecurityConsole(x, state, index)
+            for index, (x, state) in enumerate(zip(self.SWITCHES, self.CONSOLE_STATES))
+        ]
+        self.shutters = [
+            SecurityShutter(bounds, index, requires_watered_tree=index == 1)
+            for index, bounds in enumerate(self.DOORS)
+        ]
+        self.time_tree = TimeTree(1400, self.FLOOR_Y)
+        self.guard_robot = GuardRobot(2500, self.FLOOR_Y, 2460, 2550)
+        self.open_doors = set()
 
     @property
     def floor_segments(self):
@@ -37,9 +53,71 @@ class DemoWorld:
                 return index
         return len(self.STAGES) - 1
 
-    def solids(self, time_state, open_doors):
+    def update(self, dt):
+        self.guard_robot.update(dt)
+
+    def interact(self, player, time_state):
+        if self.time_tree.is_near(player):
+            changed, message = self.time_tree.interact(time_state)
+            if changed:
+                opened = self._open_eligible_shutters()
+                if opened:
+                    message = "The tree grows in the present. The linked shutter opens."
+            return changed, message
+
+        console_index = next(
+            (index for index, console in enumerate(self.consoles) if console.is_near(player)),
+            None,
+        )
+        if console_index is None:
+            return False, "No console or time seedling nearby."
+
+        console = self.consoles[console_index]
+        activated, message = console.interact(time_state)
+        if not activated:
+            return False, message
+        opened = self._open_eligible_shutters()
+        if console_index in self.open_doors:
+            return True, f"Console {console_index + 1} activated. The shutter opens."
+        if self.shutters[console_index].requires_watered_tree:
+            return True, "Console active. Water the seedling in the past to unlock the shutter."
+        if opened:
+            return True, "Console activated. The shutter opens."
+        return True, message
+
+    def _open_eligible_shutters(self):
+        newly_opened = []
+        for index, shutter in enumerate(self.shutters):
+            console = self.consoles[index]
+            if shutter.can_open(console, self.time_tree) and shutter.open():
+                self.open_doors.add(index)
+                newly_opened.append(index)
+        return newly_opened
+
+    def robot_hits(self, player, time_state):
+        return time_state == "PAST" and self.guard_robot.overlaps_player(player)
+
+    def reset(self):
+        self.open_doors.clear()
+        self.time_tree.reset()
+        self.guard_robot.reset()
+        for console in self.consoles:
+            console.activated = False
+        for shutter in self.shutters:
+            shutter.opened = False
+
+    def solids(self, time_state, open_doors=None):
+        open_doors = self.open_doors if open_doors is None else open_doors
         ground = list(self.floor_segments)
         if time_state == "PAST":
-            ground.extend((left, 0, right, self.FLOOR_Y) for left, right in self.GAPS)
-        ground.extend(door for index, door in enumerate(self.DOORS) if index not in open_doors)
+            ground.extend(bridge.bounds for bridge in self.bridges if bridge.is_solid(time_state))
+        elif self.time_tree.watered:
+            ground.append(self.time_tree.platform_bounds)
+        ground.extend(
+            shutter.bounds
+            for index, shutter in enumerate(self.shutters)
+            if index not in open_doors
+        )
+        if time_state == "PRESENT":
+            ground.append(self.guard_robot.wreckage_bounds)
         return ground

@@ -17,6 +17,10 @@ class GameAssets:
         self.past_background = load_image(str(ASSET_DIR / "past_lab.png"))
         self.present_background = load_image(str(ASSET_DIR / "present_lab.png"))
         self.tiles = load_image(str(ASSET_DIR / "lab_tileset_clean.png"))
+        self.seedling = load_image(str(ASSET_DIR / "seedling_device.png"))
+        self.time_tree = load_image(str(ASSET_DIR / "time_tree.png"))
+        self.guard_robot = load_image(str(ASSET_DIR / "guard_robot.png"))
+        self.guard_robot_wreckage = load_image(str(ASSET_DIR / "guard_robot_wreckage.png"))
         self.cell_width = self.tiles.w / self.ATLAS_COLUMNS
         self.cell_height = self.tiles.h // self.ATLAS_ROWS
         self.player_frames = {
@@ -76,6 +80,18 @@ class GameAssets:
             width,
             height,
         )
+
+    def draw_time_tree(self, time_state, watered, x, y):
+        if time_state == "PRESENT" and watered:
+            self.time_tree.draw(x, y, 240, 160)
+        else:
+            self.seedling.draw(x, y, 112, 112)
+
+    def draw_guard_robot(self, time_state, x, y):
+        if time_state == "PAST":
+            self.guard_robot.draw(x, y + 43, 96, 96)
+        else:
+            self.guard_robot_wreckage.draw(x, y + 26, 112, 80)
 
     def draw_background(self, time_state, center_x, world_width, screen_height):
         image = self.past_background if time_state == "PAST" else self.present_background

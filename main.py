@@ -48,7 +48,6 @@ def main():
     world = DemoWorld()
     camera = Camera(SCREEN_WIDTH)
     clock = TimeManager()
-    open_doors = set()
     complete = False
     death_timer = 0.0
     transition_flash = 0.0
@@ -88,7 +87,7 @@ def main():
                     player.right = pressed
                 elif event.key == SDLK_SPACE and pressed:
                     target = TimeManager.PAST if clock.state == TimeManager.PRESENT else TimeManager.PRESENT
-                    if clock.switch(player, world.solids(target, open_doors)):
+                    if clock.switch(player, world.solids(target)):
                         transition_flash = 0.2
                         message = "Timeline shifted. Your position is unchanged."
                         message_time = 2.2
@@ -101,32 +100,19 @@ def main():
                 elif event.key in (SDLK_w, SDLK_UP) and pressed:
                     player.request_jump()
                 elif event.key == SDLK_e and pressed:
-                    nearby_switch = next(
-                        (index for index, x in enumerate(world.SWITCHES) if abs(player.x - x) < 62),
-                        None,
-                    )
-                    if nearby_switch is not None and clock.state == world.CONSOLE_STATES[nearby_switch]:
-                        open_doors.add(nearby_switch)
-                        state_name = "Past" if clock.state == TimeManager.PAST else "Present"
-                        message = f"{state_name} console {nearby_switch + 1} activated. A shutter is open!"
-                        message_time = 3.5
-                    elif nearby_switch is not None:
-                        required = world.CONSOLE_STATES[nearby_switch].title()
-                        message = f"This console only works in the {required.lower()}."
-                        message_time = 2.0
-                    else:
-                        message = "No console nearby."
-                        message_time = 1.5
+                    _, message = world.interact(player, clock.state)
+                    message_time = 3.0
                 elif event.key == SDLK_r and pressed and complete:
                     player = Player()
                     clock = TimeManager()
-                    open_doors.clear()
+                    world.reset()
                     current_stage = world.stage_index_at(player.x)
                     complete = False
                     message = "Find the control console in the past."
                     message_time = 4.0
 
-        solids = world.solids(clock.state, open_doors)
+        world.update(dt)
+        solids = world.solids(clock.state)
         if not complete and death_timer == 0:
             player.update(dt, solids, (0, world.WIDTH))
             camera.follow(player.x, world.WIDTH)
@@ -136,11 +122,11 @@ def main():
                 stage_name = world.STAGES[current_stage][2]
                 message = f"Stage {current_stage + 1}: {stage_name}"
                 message_time = 2.8
-            if player.y < FALL_DEATH_Y:
+            if player.y < FALL_DEATH_Y or world.robot_hits(player, clock.state):
                 death_timer = DEATH_MESSAGE_SECONDS
                 message = "YOU DIED"
                 message_time = DEATH_MESSAGE_SECONDS
-            elif player.x > world.EXIT_X and len(open_doors) == len(world.DOORS):
+            elif player.x > world.EXIT_X and len(world.open_doors) == len(world.shutters):
                 complete = True
                 message = "CASE CLOSED  /  Demo complete  /  Press R to restart"
                 message_time = 999.0
@@ -169,7 +155,8 @@ def main():
                 world_x += width
 
         if past:
-            for left, right in world.GAPS:
+            for bridge in world.bridges:
+                left, _, right, _ = bridge.bounds
                 assets.draw_tile(
                     1,
                     0,
@@ -179,21 +166,35 @@ def main():
                     90,
                 )
 
-        for index, switch_x in enumerate(world.SWITCHES):
-            console_powered = clock.state == world.CONSOLE_STATES[index] or index in open_doors
+        assets.draw_time_tree(
+            clock.state,
+            world.time_tree.watered,
+            camera.screen_x(world.time_tree.x),
+            world.FLOOR_Y + 80,
+        )
+        guard_x = world.guard_robot.x if past else world.guard_robot.start_x
+        assets.draw_guard_robot(
+            clock.state,
+            camera.screen_x(guard_x),
+            world.FLOOR_Y,
+        )
+
+        for index, console in enumerate(world.consoles):
+            console_powered = clock.state == console.required_state or index in world.open_doors
             assets.draw_tile(
                 2,
                 0 if console_powered else 1,
-                camera.screen_x(switch_x),
+                camera.screen_x(console.x),
                 99,
                 132,
                 126,
             )
 
-        for index, (x1, _, x2, _) in enumerate(world.DOORS):
+        for index, shutter in enumerate(world.shutters):
+            x1, _, x2, _ = shutter.bounds
             assets.draw_tile(
                 3,
-                1 if index in open_doors else 0,
+                1 if shutter.opened else 0,
                 camera.screen_x((x1 + x2) / 2),
                 133,
                 150,
@@ -228,11 +229,14 @@ def main():
             f"STAGE {stage_index + 1} / {len(world.STAGES)}   {stage_name}",
             stage_color,
         )
-        objective = (
-            "Console online. Continue through the shutter."
-            if stage_index in open_doors
-            else stage_objective
-        )
+        if stage_index in world.open_doors:
+            objective = "Console online. Continue through the shutter."
+        elif stage_index == 1 and world.time_tree.watered:
+            objective = "Return to the past and activate the linked console."
+        elif stage_index == 1:
+            objective = "Find the seedling and water it in the past."
+        else:
+            objective = stage_objective
         font.draw(28, SCREEN_HEIGHT - 128, objective, (180, 193, 202))
         state_color = (151, 231, 191) if past else (194, 205, 214)
         font.draw(778, SCREEN_HEIGHT - 42, clock.state, state_color)
