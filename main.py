@@ -78,6 +78,7 @@ def main():
             if death_timer == 0:
                 player = Player()
                 clock = TimeManager()
+                audio.set_timeline(clock.state)
                 current_stage = world.stage_index_at(player.x)
                 camera.follow(player.x, world.WIDTH)
                 message = "Rewound to the entrance. Try another route."
@@ -115,6 +116,7 @@ def main():
                         )
                         message_time = 2.5
                     elif clock.last_switch_rejected:
+                        audio.play_blocked()
                         message = "Blocked here. Step clear before shifting time."
                         message_time = 2.2
                     else:
