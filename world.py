@@ -65,13 +65,14 @@ class DemoWorld:
         self.consoles = [SecurityConsole(console_x, console_state, 0, console_y)]
         self.shutters = [SecurityShutter(self.DOORS[0], 0, requires_watered_tree=data["tree"] is not None, required_clue_index=0)]
         self.time_tree = TimeTree(*data["tree"]) if data["tree"] else TimeTree(-10000, self.FLOOR_Y)
-        clue_x, clue_y, clue_title, clue_summary = data["clue"]
-        self.clues = [EvidenceClue(clue_x, index, clue_title, clue_summary, clue_y)]
+        self.tile_map = TileMap(self)
+        clue_x, _clue_y, clue_title, clue_summary = data["clue"]
+        clue_surface = self.tile_map.surface_height_at(clue_x)
+        self.clues = [EvidenceClue(clue_x, index, clue_title, clue_summary, clue_surface + 32)]
         self.guard_robot = (
             GuardRobot(*data["robot"]) if data["robot"] else GuardRobot(-10000, self.FLOOR_Y, -10000, -10000)
         )
         self.open_doors = set()
-        self.tile_map = TileMap(self)
 
     @property
     def floor_segments(self):
