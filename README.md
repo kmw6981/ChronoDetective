@@ -1,32 +1,45 @@
-# Chrono Detective Demo
+# 크로노 디텍티브
 
-A small playable prototype of **Chrono Detective**, built with Python and Pico2D.
+과거와 현재를 오가며 연구소의 사고를 조사하는 2D 퍼즐 플랫폼 게임입니다. Python 3와 Pico2D로 실행합니다.
 
-## Run
+## 실행
 
 ```powershell
 python main.py
 ```
 
-Install Pico2D first if needed:
+Pico2D가 설치되어 있지 않다면 다음 명령으로 설치합니다.
 
 ```powershell
 python -m pip install pico2d
 ```
 
-## Controls
+## 조작
 
-- `A` / `D` or `←` / `→`: move
-- `W` / `↑`: jump
-- `Space`: switch between Past and Present (1.5 second cooldown)
-- `E`: use the console that is active in the current timeline
-- `R`: restart after completing the demo
-- `Esc`: quit
+- `A` / `D` 또는 `←` / `→`: 이동
+- `W` / `↑`: 점프
+- `Space`: 과거와 현재 전환 (전환 후 1.5초 대기)
+- `E`: 가까운 콘솔·묘목·증거와 상호작용
+- `R`: 데모 완료 후 처음부터 다시 시작
+- `Esc`: 종료
 
-## Demo stage
+## 스테이지 진행
 
-The scrolling stage is 3,200 pixels wide. Its three bridges appear only in the past. Two past consoles and one present-only console open their matching shutters.
+1. **Archive Bridge** — 과거에서 첫 콘솔을 켜고 다리를 건너 연구소 사진 증거를 회수합니다.
+2. **Time Tree** — 과거에서 묘목에 물을 주고 연구 기록을 회수합니다. 콘솔과 나무가 준비되면 셔터가 열립니다.
+3. **Robot Security** — 과거에서는 순찰 로봇을 피하고, 현재에서는 멈춘 로봇 잔해를 뛰어넘습니다. 현재 콘솔과 순찰 기록을 확보해 출구를 엽니다.
 
-The game uses PNG artwork in `assets/`: `detective_spr.png` supplies the Idle, Walk, and Jump animations; separate Past and Present lab panoramas and a transparent tileset supply the map visuals.
+각 구역은 해당 구역의 콘솔과 증거를 모두 확보해야 다음 셔터가 열립니다. 두 번째 셔터는 과거에서 묘목에 물을 주는 조건도 확인합니다. 사망하면 탐정은 입구로 돌아오지만 이미 연 셔터, 성장시킨 나무, 회수한 증거는 유지됩니다.
 
-Falling below the stage shows a `YOU DIED` message, then rewinds the detective to the entrance while keeping activated consoles.
+## 구현 항목
+
+- 과거·현재의 1:1 공간 대응과 시간 전환 쿨다운
+- 시간대별 다리, 성장하는 나무 발판, 보안 셔터, 순찰 로봇 퍼즐
+- 전환 충돌 시 가장 가까운 안전 위치 탐색
+- 스테이지·목표·증거 수와 시계 충전 상태 HUD
+- 전환 플래시와 탐정 잔상, 화면 밖 타일·오브젝트 컬링
+- 과거·현재 루프 배경음과 시계 전환 효과음
+
+## 에셋
+
+`assets/`에 탐정 애니메이션, 과거·현재 연구소 배경, 타일셋, 퍼즐 오브젝트 비트맵과 WAV 사운드가 있습니다. 오디오 장치 또는 SDL2_mixer 초기화가 불가능한 환경에서는 사운드를 건너뛰고 게임 플레이를 계속합니다.
