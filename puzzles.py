@@ -67,10 +67,12 @@ class TimeTree(PuzzleObject):
     PLATFORM_WIDTH = 200
     PLATFORM_THICKNESS = 26
 
-    def __init__(self, x, floor_y, y=None, platform_top=None):
+    def __init__(self, x, floor_y, y=None, platform_top=None, platform_center_x=None, platform_width=None):
         super().__init__(x, floor_y + 30 if y is None else y, interaction_radius=90)
         self.floor_y = floor_y
         self.grown_platform_top = floor_y + 38 if platform_top is None else platform_top
+        self.platform_center_x = float(x if platform_center_x is None else platform_center_x)
+        self.platform_width = float(self.PLATFORM_WIDTH if platform_width is None else platform_width)
         self.watered = False
 
     def interact(self, time_state):
@@ -79,16 +81,16 @@ class TimeTree(PuzzleObject):
         if self.watered:
             return False, "묘목에는 이미 물을 주었습니다."
         self.watered = True
-        return True, "묘목에 물을 줬습니다. 현재에서 시간의 나무가 자랄 것입니다."
+        return True, "묘목에 물을 줬습니다. 현재로 이동하면 다음 발판까지 나무 다리가 자랍니다."
 
     @property
     def platform_bounds(self):
-        half_width = self.PLATFORM_WIDTH / 2
+        half_width = self.platform_width / 2
         platform_top = self.grown_platform_top
         return (
-            self.x - half_width,
+            self.platform_center_x - half_width,
             platform_top - self.PLATFORM_THICKNESS,
-            self.x + half_width,
+            self.platform_center_x + half_width,
             platform_top,
         )
 

@@ -16,12 +16,13 @@ MAPS = (
     {
         "name": "시간 온실", "objective": "과거에서 묘목에 물을 주고 온실 기록을 확보하세요.",
         "width": 3800, "height": 1540, "floor": 64, "spawn": (110, 88),
-        "gaps": ((570, 760), (1780, 1960), (2810, 2980)),
-        "platforms": ((420, 760, 110), (720, 1040, 176), (1000, 1330, 242), (1290, 1620, 308), (1600, 1900, 374), (1870, 2170, 440), (2140, 2440, 506), (2410, 2710, 572), (2680, 2980, 638), (2950, 3250, 572), (3220, 3500, 506), (3470, 3690, 440)),
+        "gaps": ((570, 760), (1760, 1980), (2810, 2980)),
+        "bridge_gaps": ((570, 760), (2810, 2980)),
+        "platforms": ((420, 760, 110), (720, 1040, 176), (1000, 1330, 242), (1290, 1620, 308), (1600, 1760, 374), (1980, 2280, 440), (2250, 2550, 506), (2520, 2820, 572), (2790, 3090, 638), (3060, 3360, 572), (3330, 3610, 506), (3610, 3690, 440)),
         "console": (2820, 718, "PAST"), "clue": (2550, 664, "생장 실험 기록", "급수 장치의 시간 동기화 기록이 남아 있습니다."),
-        # The seedling sits on the main route's raised platform so its
-        # interaction point is reachable without dropping below the route.
-        "tree": (1660, 64, 424, 464), "robot": None,
+        # Only the present-era grown tree provides a bridge across this gap.
+        "tree": (1720, 64, 424, 464, 1820, 320),
+        "tree_bridge_end": 1980, "robot": None,
     },
     {
         "name": "보안 구역", "objective": "현재 콘솔을 작동하고 순찰 로봇을 피해 출구로 가세요.",
@@ -50,11 +51,14 @@ class DemoWorld:
         self.FLOOR_Y = data["floor"]
         self.spawn = data["spawn"]
         self.GAPS = data["gaps"]
+        self.TREE_BRIDGE_END_X = data.get("tree_bridge_end")
+        self.tree_bridge_crossed = False
         self.PLATFORMS = tuple((x1, y, x2, y + 26) for x1, x2, y in data["platforms"])
         self.EXIT_X = self.WIDTH - 90
         door_left = self.WIDTH - 430
         self.DOORS = ((door_left, self.FLOOR_Y, door_left + 90, self.FLOOR_Y + 190),)
-        self.bridges = [CollapsedBridge(left, right, self.FLOOR_Y) for left, right in self.GAPS]
+        bridge_gaps = data.get("bridge_gaps", self.GAPS)
+        self.bridges = [CollapsedBridge(left, right, self.FLOOR_Y) for left, right in bridge_gaps]
         console_x, console_y, console_state = data["console"]
         self.consoles = [SecurityConsole(console_x, console_state, 0, console_y)]
         self.shutters = [SecurityShutter(self.DOORS[0], 0, requires_watered_tree=data["tree"] is not None, required_clue_index=0)]
