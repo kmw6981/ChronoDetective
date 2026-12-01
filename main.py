@@ -256,7 +256,12 @@ def main():
             robot_x = world.guard_robot.x if clock.state == "PAST" else world.guard_robot.start_x
             robot_route_y = world.guard_robot.route_y
             if camera.is_visible(robot_x, robot_route_y + 38, 112, 96, 8):
-                assets.draw_guard_robot(clock.state, camera.screen_x(robot_x), camera.screen_y(robot_route_y))
+                assets.draw_guard_robot(
+                    clock.state,
+                    camera.screen_x(robot_x),
+                    camera.screen_y(robot_route_y),
+                    facing_left=world.guard_robot.direction < 0,
+                )
 
         for index, console in enumerate(world.consoles):
             console_surface = world.tile_map.surface_height_at(console.x)

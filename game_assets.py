@@ -123,10 +123,21 @@ class GameAssets:
         else:
             self.seedling.draw(x, y, 112, 112)
 
-    def draw_guard_robot(self, time_state, x, y):
+    def draw_guard_robot(self, time_state, x, y, facing_left=False):
         if time_state == "PAST":
             center_y = y + 96 * (self.GUARD_ROBOT_BOTTOM_RATIO - 0.5)
-            self.guard_robot.draw(x, center_y, 96, 96)
+            self.guard_robot.clip_composite_draw(
+                0,
+                0,
+                self.guard_robot.w,
+                self.guard_robot.h,
+                0,
+                "h" if facing_left else "",
+                x,
+                center_y,
+                96,
+                96,
+            )
         else:
             center_y = y + 80 * (self.GUARD_WRECKAGE_BOTTOM_RATIO - 0.5)
             self.guard_robot_wreckage.draw(x, center_y, 112, 80)
