@@ -11,6 +11,12 @@ ASSET_DIR = Path(__file__).resolve().parent / "assets"
 class GameAssets:
     ATLAS_COLUMNS = 4
     ATLAS_ROWS = 2
+    # Floor seam locations in each map background, measured from its top edge.
+    BACKGROUND_GROUND_FROM_TOP = (
+        (460, 560),
+        (506, 512),
+        (664, 645),
+    )
     LIFT_DECK_TOP_FROM_IMAGE_TOP = 534
     LIFT_DECK_IMAGE_WIDTH_RATIO = 0.91
     GENERATOR_BOTTOM_PADDING = 24
@@ -152,12 +158,18 @@ class GameAssets:
         bottom_padding = self.CAMERA_BOTTOM_PADDING * scale
         self.chronophoto_camera.draw(x, surface_y + height / 2 - bottom_padding, width, height)
 
-    def draw_background(self, map_index, time_state, camera_x, camera_y, world_width, world_height, screen_width, screen_height):
-        image = self.map_backgrounds[map_index][0 if time_state == "PAST" else 1]
+    def draw_background(self, map_index, time_state, camera_x, camera_y, world_width, world_height, screen_width, screen_height, floor_y):
+        time_index = 0 if time_state == "PAST" else 1
+        image = self.map_backgrounds[map_index][time_index]
         crop_width = min(image.w, round(image.w * screen_width / world_width))
         crop_height = min(image.h, round(image.h * screen_height / world_height))
         source_left = round((image.w - crop_width) * camera_x / max(1, world_width - screen_width))
-        source_bottom = round((image.h - crop_height) * camera_y / max(1, world_height - screen_height))
+        ground_from_top = self.BACKGROUND_GROUND_FROM_TOP[map_index][time_index]
+        ground_from_bottom = image.h - ground_from_top
+        aligned_start = ground_from_bottom - crop_height * floor_y / screen_height
+        aligned_end = image.h - crop_height
+        vertical_progress = camera_y / max(1, world_height - screen_height)
+        source_bottom = round(aligned_start + (aligned_end - aligned_start) * vertical_progress)
         source_left = max(0, min(image.w - crop_width, source_left))
         source_bottom = max(0, min(image.h - crop_height, source_bottom))
         image.clip_draw(

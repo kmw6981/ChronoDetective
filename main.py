@@ -147,7 +147,7 @@ def main():
         clear_canvas()
         assets.draw_background(
             world.map_index, clock.state, camera.x, camera.y,
-            world.WIDTH, world.HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT,
+            world.WIDTH, world.HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, world.FLOOR_Y,
         )
         floor_row = 0 if clock.state == TimeManager.PAST else 1
         platform_surface_offset = 3
