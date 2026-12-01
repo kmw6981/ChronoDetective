@@ -1,5 +1,7 @@
 """Player movement and platform collision for the demo room."""
 
+import heapq
+
 
 class Player:
     WIDTH = 32
@@ -80,3 +82,86 @@ class Player:
         bottom = self.y - self.HEIGHT / 2
         top = self.y + self.HEIGHT / 2
         return any(left < x2 and right > x1 and bottom < y2 and top > y1 for x1, y1, x2, y2 in solids)
+
+    def is_valid_position(self, x, y, solids, bounds=None, min_y=0):
+        if y < min_y:
+            return False
+        if bounds is not None:
+            if x - self.WIDTH / 2 < bounds[0] or x + self.WIDTH / 2 > bounds[1]:
+                return False
+        left = x - self.WIDTH / 2
+        right = x + self.WIDTH / 2
+        bottom = y - self.HEIGHT / 2
+        top = y + self.HEIGHT / 2
+        return not any(
+            left < x2 and right > x1 and bottom < y2 and top > y1
+            for x1, y1, x2, y2 in solids
+        )
+
+    def find_nearest_safe_position(self, solids, bounds=None, min_y=0):
+        """Find a nearby collision-free position, preferring supported ground."""
+        was_grounded = self.on_ground
+        start_x, start_y = self.x, self.y
+        frontier = [(0.0, start_x, start_y)]
+        visited = set()
+        examined = 0
+
+        while frontier and examined < 128:
+            distance, x, y = heapq.heappop(frontier)
+            key = (round(x, 2), round(y, 2))
+            if key in visited:
+                continue
+            visited.add(key)
+            examined += 1
+
+            overlaps = [
+                rect for rect in solids
+                if self._overlaps_at(x, y, rect)
+            ]
+            if not overlaps:
+                if self.is_valid_position(x, y, solids, bounds, min_y):
+                    if not was_grounded or self._has_support(x, y, solids):
+                        return x, y
+                continue
+
+            for x1, y1, x2, y2 in overlaps:
+                candidates = (
+                    (x1 - self.WIDTH / 2 - 1, y),
+                    (x2 + self.WIDTH / 2 + 1, y),
+                    (x, y1 - self.HEIGHT / 2 - 1),
+                    (x, y2 + self.HEIGHT / 2 + 1),
+                )
+                for next_x, next_y in candidates:
+                    if next_y < min_y:
+                        continue
+                    if bounds is not None and (
+                        next_x - self.WIDTH / 2 < bounds[0]
+                        or next_x + self.WIDTH / 2 > bounds[1]
+                    ):
+                        continue
+                    next_key = (round(next_x, 2), round(next_y, 2))
+                    if next_key in visited:
+                        continue
+                    next_distance = (next_x - start_x) ** 2 + (next_y - start_y) ** 2
+                    heapq.heappush(frontier, (next_distance, next_x, next_y))
+        return None
+
+    def _has_support(self, x, y, solids):
+        player_bottom = y - self.HEIGHT / 2
+        player_left = x - self.WIDTH / 2
+        player_right = x + self.WIDTH / 2
+        return any(
+            player_right > x1
+            and player_left < x2
+            and abs(player_bottom - y2) <= 2
+            for x1, _, x2, y2 in solids
+        )
+
+    def _overlaps_at(self, x, y, rect):
+        x1, y1, x2, y2 = rect
+        return (
+            x - self.WIDTH / 2 < x2
+            and x + self.WIDTH / 2 > x1
+            and y - self.HEIGHT / 2 < y2
+            and y + self.HEIGHT / 2 > y1
+        )

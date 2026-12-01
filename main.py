@@ -87,10 +87,18 @@ def main():
                     player.right = pressed
                 elif event.key == SDLK_SPACE and pressed:
                     target = TimeManager.PAST if clock.state == TimeManager.PRESENT else TimeManager.PRESENT
-                    if clock.switch(player, world.solids(target)):
+                    if clock.switch(
+                        player,
+                        world.solids(target),
+                        bounds=(0, world.WIDTH),
+                    ):
                         transition_flash = 0.2
-                        message = "Timeline shifted. Your position is unchanged."
-                        message_time = 2.2
+                        message = (
+                            "Timeline shifted. Moved to the nearest safe spot."
+                            if clock.last_switch_corrected
+                            else "Timeline shifted. Your position is unchanged."
+                        )
+                        message_time = 2.5
                     elif clock.last_switch_rejected:
                         message = "Blocked here. Step clear before shifting time."
                         message_time = 2.2
