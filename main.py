@@ -4,7 +4,7 @@ import time
 
 from pico2d import (
     SDL_KEYDOWN, SDL_KEYUP, SDL_QUIT, SDLK_F1, SDLK_a, SDLK_d, SDLK_e, SDLK_ESCAPE,
-    SDLK_LEFT, SDLK_r, SDLK_RIGHT, SDLK_SPACE, SDLK_UP, SDLK_w,
+    SDLK_LEFT, SDLK_RETURN, SDLK_r, SDLK_RIGHT, SDLK_SPACE, SDLK_UP, SDLK_w,
     clear_canvas, close_canvas, draw_circle, draw_line, draw_rectangle,
     get_events, load_font, open_canvas, update_canvas,
 )
@@ -26,6 +26,7 @@ DEATH_MESSAGE_SECONDS = 1.6
 def main():
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
     font = load_font("C:/Windows/Fonts/malgun.ttf", 18)
+    title_font = load_font("C:/Windows/Fonts/malgun.ttf", 42)
     assets = GameAssets()
     world = DemoWorld()
     player = Player(*world.spawn)
@@ -34,6 +35,7 @@ def main():
     clock = TimeManager()
     audio = AudioManager()
     audio.set_timeline(clock.state)
+    screen_state = "TITLE"
     complete = False
     death_timer = transition_flash = echo_timer = 0.0
     echo_duration = 0.22
@@ -49,8 +51,9 @@ def main():
         now = time.perf_counter()
         dt = min(now - previous, 1 / 30)
         previous = now
-        clock.update(dt)
-        audio.update(dt)
+        if screen_state == "PLAYING":
+            clock.update(dt)
+            audio.update(dt)
         message_time = max(0.0, message_time - dt)
         transition_flash = max(0.0, transition_flash - dt)
         echo_timer = max(0.0, echo_timer - dt)
@@ -69,6 +72,25 @@ def main():
         for event in get_events():
             if event.type == SDL_QUIT or (event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE):
                 running = False
+            elif screen_state == "TITLE":
+                if event.type == SDL_KEYDOWN and event.key == SDLK_RETURN:
+                    screen_state = "PLAYING"
+                    audio.set_timeline(clock.state)
+                    message = "과거로 이동해 콘솔과 증거를 조사하세요."
+                    message_time = 3.0
+                continue
+            elif screen_state == "CLEAR":
+                if event.type == SDL_KEYDOWN and event.key == SDLK_r:
+                    world.reset()
+                    player = Player(*world.spawn)
+                    clock = TimeManager()
+                    audio.set_timeline(clock.state)
+                    camera.follow(player.x, player.y, world.WIDTH, world.HEIGHT)
+                    complete = False
+                    screen_state = "PLAYING"
+                    message = "첫 번째 맵부터 다시 시작합니다."
+                    message_time = 3.0
+                continue
             elif event.type == SDL_KEYDOWN and event.key == SDLK_r:
                 if complete:
                     world.reset()
@@ -122,8 +144,9 @@ def main():
                     _, message = world.interact(player, clock.state)
                     message_time = 3.0
 
-        world.update(dt, player, clock.state)
-        if not complete and death_timer == 0:
+        if screen_state == "PLAYING":
+            world.update(dt, player, clock.state)
+        if screen_state == "PLAYING" and not complete and death_timer == 0:
             player.update(dt, world.solids(clock.state), (0, world.WIDTH))
             camera.follow(player.x, player.y, world.WIDTH, world.HEIGHT, dt)
             if (
@@ -148,10 +171,38 @@ def main():
                     message_time = 3.0
                 else:
                     complete = True
-                    message = "모든 사건을 해결했습니다! R 키로 다시 시작하세요."
-                    message_time = 999.0
+                    screen_state = "CLEAR"
+                    message = "모든 사건을 해결했습니다!"
+                    message_time = 0.0
 
         clear_canvas()
+        if screen_state == "TITLE":
+            assets.draw_background(
+                0, TimeManager.PRESENT, 0, 0, world.WIDTH, world.HEIGHT,
+                SCREEN_WIDTH, SCREEN_HEIGHT, world.FLOOR_Y,
+            )
+            draw_rectangle(72, 84, SCREEN_WIDTH - 72, SCREEN_HEIGHT - 54, 8, 18, 29, 218, True)
+            title_font.draw(236, 365, "크로노 디텍티브", (242, 225, 183))
+            font.draw(198, 328, "과거와 현재를 오가며 사건의 진실을 밝혀라", (206, 219, 220))
+            assets.draw_player("idle", 0, SCREEN_WIDTH / 2, 224, 116, False)
+            font.draw(175, 151, "A/D 이동   W/↑ 점프   SPACE 시간 이동   E 조사", (220, 226, 229))
+            font.draw(329, 108, "ENTER 게임 시작", (255, 216, 149))
+            font.draw(404, 78, "ESC 종료", (163, 177, 190))
+            update_canvas()
+            continue
+        if screen_state == "CLEAR":
+            assets.draw_background(
+                2, TimeManager.PRESENT, max(0, (world.WIDTH - SCREEN_WIDTH) / 2), 0,
+                world.WIDTH, world.HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, world.FLOOR_Y,
+            )
+            draw_rectangle(72, 84, SCREEN_WIDTH - 72, SCREEN_HEIGHT - 54, 8, 18, 29, 218, True)
+            title_font.draw(238, 365, "모든 사건 해결!", (242, 225, 183))
+            font.draw(222, 328, "세 개의 시간 퍼즐을 모두 풀었습니다.", (206, 219, 220))
+            assets.draw_player("idle", 0, SCREEN_WIDTH / 2, 224, 116, False)
+            font.draw(310, 151, "R 처음부터 다시하기", (255, 216, 149))
+            font.draw(404, 108, "ESC 종료", (163, 177, 190))
+            update_canvas()
+            continue
         assets.draw_background(
             world.map_index, clock.state, camera.x, camera.y,
             world.WIDTH, world.HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, world.FLOOR_Y,
