@@ -22,6 +22,9 @@ class GameAssets:
     GENERATOR_BOTTOM_PADDING = 24
     WATERWHEEL_BOTTOM_PADDING = 44
     CAMERA_BOTTOM_PADDING = 60
+    # Visible bottom rows measured from the transparent source PNGs.
+    GUARD_ROBOT_BOTTOM_RATIO = 961 / 1024
+    GUARD_WRECKAGE_BOTTOM_RATIO = 871 / 979
 
     def __init__(self):
         self.detective_sheet = load_image(str(ASSET_DIR / "detective_spr.png"))
@@ -43,7 +46,9 @@ class GameAssets:
         self.clockwork_lift_on = load_image(str(ASSET_DIR / "clockwork_lift_on.png"))
         self.clockwork_lift_off = load_image(str(ASSET_DIR / "clockwork_lift_off.png"))
         self.waterwheel_valve = load_image(str(ASSET_DIR / "waterwheel_valve.png"))
+        self.waterwheel_valve_off = load_image(str(ASSET_DIR / "waterwheel_valve_off.png"))
         self.chronophoto_camera = load_image(str(ASSET_DIR / "chronophoto_camera.png"))
+        self.chronophoto_camera_off = load_image(str(ASSET_DIR / "chronophoto_camera_off.png"))
         self.cell_width = self.tiles.w / self.ATLAS_COLUMNS
         self.cell_height = self.tiles.h // self.ATLAS_ROWS
         self.player_frames = {
@@ -119,9 +124,11 @@ class GameAssets:
 
     def draw_guard_robot(self, time_state, x, y):
         if time_state == "PAST":
-            self.guard_robot.draw(x, y + 43, 96, 96)
+            center_y = y + 96 * (self.GUARD_ROBOT_BOTTOM_RATIO - 0.5)
+            self.guard_robot.draw(x, center_y, 96, 96)
         else:
-            self.guard_robot_wreckage.draw(x, y + 26, 112, 80)
+            center_y = y + 80 * (self.GUARD_WRECKAGE_BOTTOM_RATIO - 0.5)
+            self.guard_robot_wreckage.draw(x, center_y, 112, 80)
 
     def draw_evidence_clue(self, x, y):
         self.evidence_clue.draw(x, y, 56, 64)
@@ -146,17 +153,19 @@ class GameAssets:
         image = self.clockwork_lift_on if active else self.clockwork_lift_off
         image.draw(x, center_y, width, height)
 
-    def draw_waterwheel(self, x, surface_y, width=176):
-        scale = width / self.waterwheel_valve.w
-        height = self.waterwheel_valve.h * scale
+    def draw_waterwheel(self, x, surface_y, active, width=176):
+        image = self.waterwheel_valve if active else self.waterwheel_valve_off
+        scale = width / image.w
+        height = image.h * scale
         bottom_padding = self.WATERWHEEL_BOTTOM_PADDING * scale
-        self.waterwheel_valve.draw(x, surface_y + height / 2 - bottom_padding, width, height)
+        image.draw(x, surface_y + height / 2 - bottom_padding, width, height)
 
-    def draw_chronophoto_camera(self, x, surface_y, width=84):
-        scale = width / self.chronophoto_camera.w
-        height = self.chronophoto_camera.h * scale
+    def draw_chronophoto_camera(self, x, surface_y, active, width=84):
+        image = self.chronophoto_camera if active else self.chronophoto_camera_off
+        scale = width / image.w
+        height = image.h * scale
         bottom_padding = self.CAMERA_BOTTOM_PADDING * scale
-        self.chronophoto_camera.draw(x, surface_y + height / 2 - bottom_padding, width, height)
+        image.draw(x, surface_y + height / 2 - bottom_padding, width, height)
 
     def draw_background(self, map_index, time_state, camera_x, camera_y, world_width, world_height, screen_width, screen_height, floor_y):
         time_index = 0 if time_state == "PAST" else 1

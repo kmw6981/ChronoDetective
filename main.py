@@ -191,7 +191,10 @@ def main():
             wheel_surface = world.tile_map.surface_height_at(world.waterwheel.x)
             wheel_draw_y = wheel_surface + 54
             if camera.is_visible(world.waterwheel.x, wheel_draw_y, 190, 128, 8):
-                assets.draw_waterwheel(camera.screen_x(world.waterwheel.x), camera.screen_y(wheel_surface))
+                assets.draw_waterwheel(
+                    camera.screen_x(world.waterwheel.x), camera.screen_y(wheel_surface),
+                    active=world.waterwheel.opened,
+                )
         if world.clockwork_lift is not None:
             lift = world.clockwork_lift
             lift_width, lift_height, lift_draw_y = assets.clockwork_lift_layout(lift.y, lift.width)
@@ -228,7 +231,10 @@ def main():
             clue_surface = world.tile_map.surface_height_at(clue.x)
             if not clue.collected and camera.is_visible(clue.x, clue_surface + 28, 96, 72, 8):
                 if world.map_index == 2 and clue.required_state == "PRESENT":
-                    assets.draw_chronophoto_camera(camera.screen_x(clue.x), camera.screen_y(clue_surface))
+                    assets.draw_chronophoto_camera(
+                        camera.screen_x(clue.x), camera.screen_y(clue_surface),
+                        active=clock.state == clue.required_state,
+                    )
                 else:
                     assets.draw_evidence_clue(camera.screen_x(clue.x), camera.screen_y(clue.y))
 
