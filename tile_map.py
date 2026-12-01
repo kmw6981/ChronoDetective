@@ -30,7 +30,7 @@ class TileMap:
         viewport_right = camera_x + viewport_width
         viewport_bottom = camera_y
         viewport_top = camera_y + viewport_height
-        platforms = self.world.floor_segments + self.world.PLATFORMS
+        platforms = tuple(self.world.floor_segments) + self.world.PLATFORMS
         for x1, y1, x2, y2 in platforms:
             if y2 < viewport_bottom - 90 or y1 > viewport_top + 90:
                 continue
