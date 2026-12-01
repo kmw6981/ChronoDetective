@@ -11,6 +11,11 @@ ASSET_DIR = Path(__file__).resolve().parent / "assets"
 class GameAssets:
     ATLAS_COLUMNS = 4
     ATLAS_ROWS = 2
+    LIFT_DECK_TOP_FROM_IMAGE_TOP = 534
+    LIFT_DECK_IMAGE_WIDTH_RATIO = 0.91
+    GENERATOR_BOTTOM_PADDING = 24
+    WATERWHEEL_BOTTOM_PADDING = 44
+    CAMERA_BOTTOM_PADDING = 60
 
     def __init__(self):
         self.detective_sheet = load_image(str(ASSET_DIR / "detective_spr.png"))
@@ -113,17 +118,34 @@ class GameAssets:
     def draw_evidence_clue(self, x, y):
         self.evidence_clue.draw(x, y, 56, 64)
 
-    def draw_generator(self, x, y, width=160, height=120):
-        self.chrono_generator.draw(x, y, width, height)
+    def draw_generator(self, x, surface_y, width=168):
+        scale = width / self.chrono_generator.w
+        height = self.chrono_generator.h * scale
+        bottom_padding = self.GENERATOR_BOTTOM_PADDING * scale
+        self.chrono_generator.draw(x, surface_y + height / 2 - bottom_padding, width, height)
 
-    def draw_clockwork_lift(self, x, y, width=210, height=96):
-        self.clockwork_lift.draw(x, y, width, height)
+    def clockwork_lift_layout(self, surface_y, deck_width):
+        width = deck_width / self.LIFT_DECK_IMAGE_WIDTH_RATIO
+        scale = width / self.clockwork_lift.w
+        height = self.clockwork_lift.h * scale
+        deck_bottom_from_image_bottom = self.clockwork_lift.h - self.LIFT_DECK_TOP_FROM_IMAGE_TOP
+        center_y = surface_y + (self.clockwork_lift.h / 2 - deck_bottom_from_image_bottom) * scale
+        return width, height, center_y
 
-    def draw_waterwheel(self, x, y, width=176, height=128):
-        self.waterwheel_valve.draw(x, y, width, height)
+    def draw_clockwork_lift(self, x, center_y, width, height):
+        self.clockwork_lift.draw(x, center_y, width, height)
 
-    def draw_chronophoto_camera(self, x, y, width=76, height=64):
-        self.chronophoto_camera.draw(x, y, width, height)
+    def draw_waterwheel(self, x, surface_y, width=176):
+        scale = width / self.waterwheel_valve.w
+        height = self.waterwheel_valve.h * scale
+        bottom_padding = self.WATERWHEEL_BOTTOM_PADDING * scale
+        self.waterwheel_valve.draw(x, surface_y + height / 2 - bottom_padding, width, height)
+
+    def draw_chronophoto_camera(self, x, surface_y, width=84):
+        scale = width / self.chronophoto_camera.w
+        height = self.chronophoto_camera.h * scale
+        bottom_padding = self.CAMERA_BOTTOM_PADDING * scale
+        self.chronophoto_camera.draw(x, surface_y + height / 2 - bottom_padding, width, height)
 
     def draw_background(self, map_index, time_state, camera_x, camera_y, world_width, world_height, screen_width, screen_height):
         image = self.map_backgrounds[map_index][0 if time_state == "PAST" else 1]

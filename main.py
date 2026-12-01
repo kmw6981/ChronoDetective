@@ -178,20 +178,20 @@ def main():
             )
         if world.generator.x > -1000:
             generator_surface = world.tile_map.surface_height_at(world.generator.x)
-            generator_y = generator_surface + 64
-            if camera.is_visible(world.generator.x, generator_y, 180, 132, 8):
-                assets.draw_generator(camera.screen_x(world.generator.x), camera.screen_y(generator_y))
+            generator_draw_y = generator_surface + 54
+            if camera.is_visible(world.generator.x, generator_draw_y, 180, 120, 8):
+                assets.draw_generator(camera.screen_x(world.generator.x), camera.screen_y(generator_surface))
         if world.waterwheel.x > -1000:
             wheel_surface = world.tile_map.surface_height_at(world.waterwheel.x)
-            wheel_y = wheel_surface + 64
-            if camera.is_visible(world.waterwheel.x, wheel_y, 190, 132, 8):
-                assets.draw_waterwheel(camera.screen_x(world.waterwheel.x), camera.screen_y(wheel_y))
+            wheel_draw_y = wheel_surface + 54
+            if camera.is_visible(world.waterwheel.x, wheel_draw_y, 190, 128, 8):
+                assets.draw_waterwheel(camera.screen_x(world.waterwheel.x), camera.screen_y(wheel_surface))
         if world.clockwork_lift is not None and world.generator.powered:
             lift = world.clockwork_lift
-            lift_y = lift.y + 44
-            if camera.is_visible(lift.x, lift_y, lift.width + 100, 132, 8):
+            lift_width, lift_height, lift_draw_y = assets.clockwork_lift_layout(lift.y, lift.width)
+            if camera.is_visible(lift.x, lift_draw_y, lift_width, lift_height, 8):
                 assets.draw_clockwork_lift(
-                    camera.screen_x(lift.x), camera.screen_y(lift_y), lift.width + 100, 132,
+                    camera.screen_x(lift.x), camera.screen_y(lift_draw_y), lift_width, lift_height,
                 )
         if world.map_index == 2:
             robot_x = world.guard_robot.x if clock.state == "PAST" else world.guard_robot.start_x
@@ -217,9 +217,10 @@ def main():
         if camera.is_visible(world.EXIT_X, world.FLOOR_Y + 120, 100, 240, 8):
             assets.draw_tile(3, 1, camera.screen_x(world.EXIT_X), camera.screen_y(world.FLOOR_Y + 120), 100, 240)
         for clue in world.clues:
-            if not clue.collected and camera.is_visible(clue.x, clue.y, 56, 64, 8):
+            clue_surface = world.tile_map.surface_height_at(clue.x)
+            if not clue.collected and camera.is_visible(clue.x, clue_surface + 28, 96, 72, 8):
                 if world.map_index == 2 and clue.required_state == "PRESENT":
-                    assets.draw_chronophoto_camera(camera.screen_x(clue.x), camera.screen_y(clue.y))
+                    assets.draw_chronophoto_camera(camera.screen_x(clue.x), camera.screen_y(clue_surface))
                 else:
                     assets.draw_evidence_clue(camera.screen_x(clue.x), camera.screen_y(clue.y))
 
