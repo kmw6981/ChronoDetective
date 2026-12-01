@@ -134,8 +134,11 @@ def main():
         for x, bottom, width, top in world.tile_map.visible_platform_tiles(
             camera.x, camera.y, SCREEN_WIDTH, SCREEN_HEIGHT,
         ):
+            # The bitmap has transparent padding above each platform top.
+            # Offset by that padding so its visible surface meets the collider.
+            surface_offset = 8 if floor_row == 0 else 19
             assets.draw_tile(
-                0, floor_row, camera.screen_x(x + width / 2), camera.screen_y(top - 40),
+                0, floor_row, camera.screen_x(x + width / 2), camera.screen_y(top - surface_offset),
                 width, 80, assets.cell_width * width / world.tile_map.TILE_WIDTH,
             )
 
@@ -143,7 +146,7 @@ def main():
             for bridge in world.bridges:
                 left, bottom, right, top = bridge.bounds
                 if camera.is_visible(bridge.x, (bottom + top) / 2, right - left, top - bottom, 8):
-                    assets.draw_tile(1, 0, camera.screen_x(bridge.x), camera.screen_y(world.FLOOR_Y / 2), right - left, 90)
+                    assets.draw_tile(1, 0, camera.screen_x(bridge.x), camera.screen_y(world.FLOOR_Y - 13), right - left, 90)
 
         tree = world.time_tree
         if tree.x > -1000 and camera.is_visible(tree.x, tree.y + 50, 240, 170, 8):
