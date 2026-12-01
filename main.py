@@ -130,7 +130,10 @@ def main():
                 death_timer = DEATH_MESSAGE_SECONDS
                 message = "사망했습니다"
                 message_time = DEATH_MESSAGE_SECONDS
-            elif player.x >= world.EXIT_X and 0 in world.open_doors:
+            elif (
+                player.x >= world.EXIT_X and 0 in world.open_doors
+                and abs(player.y - player.HEIGHT / 2 - world.EXIT_Y) <= 36
+            ):
                 if world.next_map():
                     player = Player(*world.spawn)
                     camera.follow(player.x, player.y, world.WIDTH, world.HEIGHT)
@@ -214,8 +217,8 @@ def main():
                 door_row = 1 if shutter.opened else 0
                 door_center_y = (y1 + y2) / 2 - (36 if door_row == 0 else 0)
                 assets.draw_tile(3, door_row, camera.screen_x((x1 + x2) / 2), camera.screen_y(door_center_y), x2 - x1, y2 - y1)
-        if camera.is_visible(world.EXIT_X, world.FLOOR_Y + 120, 100, 240, 8):
-            assets.draw_tile(3, 1, camera.screen_x(world.EXIT_X), camera.screen_y(world.FLOOR_Y + 120), 100, 240)
+        if camera.is_visible(world.EXIT_X, world.EXIT_Y + 120, 100, 240, 8):
+            assets.draw_tile(3, 1, camera.screen_x(world.EXIT_X), camera.screen_y(world.EXIT_Y + 120), 100, 240)
         for clue in world.clues:
             clue_surface = world.tile_map.surface_height_at(clue.x)
             if not clue.collected and camera.is_visible(clue.x, clue_surface + 28, 96, 72, 8):

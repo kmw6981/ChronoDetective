@@ -16,7 +16,7 @@ MAPS = (
             (590, 900, 110), (860, 1160, 176), (1120, 1420, 242), (1380, 1500, 308),
             (1680, 1940, 374), (1900, 2200, 440), (2160, 2460, 506), (2420, 2720, 572),
             (2680, 2960, 638), (2920, 3160, 704), (3140, 3400, 770), (3380, 3640, 836),
-            (3620, 3880, 770), (3860, 4120, 704), (4100, 4300, 638),
+            (3620, 3880, 770), (3860, 4120, 704), (4100, 4970, 638),
         ),
         "generator": (1280, 282), "lift": (1590, 308, 374, 190, 48),
         "console": (2500, 612, "PAST"), "clue": (2240, 532, "파손된 다리 도면", "당시 설계도에는 동쪽 통로가 연결되어 있습니다."),
@@ -31,7 +31,7 @@ MAPS = (
             (420, 760, 110), (720, 1040, 176), (1000, 1330, 242), (1290, 1620, 308),
             (1600, 1760, 374), (1980, 2280, 440), (2250, 2550, 506), (2520, 2820, 572),
             (2790, 3090, 638), (3060, 3360, 572), (3330, 3610, 506), (3590, 3860, 440),
-            (3840, 4110, 374), (4090, 4360, 440), (4340, 4510, 506),
+            (3840, 4110, 374), (4090, 4360, 440), (4340, 5170, 506),
         ),
         "waterwheel": (1450, 340),
         "console": (2820, 718, "PAST"), "clue": (2550, 664, "생장 실험 기록", "급수 장치의 시간 동기화 기록이 남아 있습니다."),
@@ -49,7 +49,7 @@ MAPS = (
             (690, 850, 110), (820, 1160, 176), (1130, 1470, 242), (1440, 1740, 308),
             (1710, 2010, 374), (1980, 2280, 440), (2250, 2550, 506), (2520, 2820, 572),
             (2790, 2890, 638), (3120, 3360, 704), (3630, 3900, 836), (3890, 4150, 770),
-            (4140, 4400, 704), (4390, 4650, 638), (4640, 4900, 572),
+            (4140, 4400, 704), (4390, 4650, 638), (4640, 5570, 572),
         ),
         "hidden_platforms": ((3360, 3630, 770),), "clue_state": "PRESENT",
         "generator": (2640, 610), "lift": (3000, 638, 704, 220, 46),
@@ -76,6 +76,7 @@ class DemoWorld:
         self.spawn = data["spawn"]
         self.GAPS = data["gaps"]
         self.TREE_BRIDGE_END_X = data.get("tree_bridge_end")
+        self.EXIT_Y = data["platforms"][-1][2]
         self.tree_bridge_crossed = False
         self.PLATFORMS = tuple((x1, y, x2, y + 26) for x1, x2, y in data["platforms"])
         self.HIDDEN_PLATFORMS = tuple(
@@ -84,7 +85,7 @@ class DemoWorld:
         self.hidden_path_crossed = False
         self.EXIT_X = self.WIDTH - 90
         door_left = self.WIDTH - 430
-        self.DOORS = ((door_left, self.FLOOR_Y, door_left + 90, self.FLOOR_Y + 190),)
+        self.DOORS = ((door_left, self.EXIT_Y, door_left + 90, self.EXIT_Y + 190),)
         bridge_gaps = data.get("bridge_gaps", self.GAPS)
         self.bridges = [CollapsedBridge(left, right, self.FLOOR_Y) for left, right in bridge_gaps]
         self.generator = TimeGenerator(*data["generator"]) if data.get("generator") else TimeGenerator(-10000)
