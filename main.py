@@ -181,13 +181,8 @@ def main():
                 0, TimeManager.PRESENT, 0, 0, world.WIDTH, world.HEIGHT,
                 SCREEN_WIDTH, SCREEN_HEIGHT, world.FLOOR_Y,
             )
-            draw_rectangle(72, 84, SCREEN_WIDTH - 72, SCREEN_HEIGHT - 54, 8, 18, 29, 218, True)
-            title_font.draw(236, 365, "크로노 디텍티브", (242, 225, 183))
-            font.draw(198, 328, "과거와 현재를 오가며 사건의 진실을 밝혀라", (206, 219, 220))
-            assets.draw_player("idle", 0, SCREEN_WIDTH / 2, 224, 116, False)
-            font.draw(175, 151, "A/D 이동   W/↑ 점프   SPACE 시간 이동   E 조사", (220, 226, 229))
-            font.draw(329, 108, "ENTER 게임 시작", (255, 216, 149))
-            font.draw(404, 78, "ESC 종료", (163, 177, 190))
+            title_font.draw(312, 350, "크로노 디텍티브", (242, 225, 183))
+            font.draw(386, 258, "ENTER 시작", (255, 216, 149))
             update_canvas()
             continue
         if screen_state == "CLEAR":
