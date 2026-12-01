@@ -22,11 +22,12 @@ class SecurityConsole(PuzzleObject):
 
     def interact(self, time_state):
         if time_state != self.required_state:
-            return False, f"This console only works in the {self.required_state.lower()}."
+            required_time = "과거" if self.required_state == "PAST" else "현재"
+            return False, f"이 콘솔은 {required_time}에서만 작동합니다."
         if self.activated:
-            return False, "This console is already active."
+            return False, "이 콘솔은 이미 작동했습니다."
         self.activated = True
-        return True, "Console activated. Checking the linked shutter..."
+        return True, "콘솔을 작동했습니다. 연결된 셔터를 확인합니다."
 
 
 class SecurityShutter(PuzzleObject):
@@ -74,11 +75,11 @@ class TimeTree(PuzzleObject):
 
     def interact(self, time_state):
         if time_state != "PAST":
-            return False, "The seedling can only be watered in the past."
+            return False, "묘목에 물을 주려면 과거로 이동해야 합니다."
         if self.watered:
-            return False, "The seedling is already watered."
+            return False, "묘목에는 이미 물을 주었습니다."
         self.watered = True
-        return True, "You water the seedling. A tree will grow in the present."
+        return True, "묘목에 물을 줬습니다. 현재에서 시간의 나무가 자랄 것입니다."
 
     @property
     def platform_bounds(self):
@@ -104,9 +105,9 @@ class EvidenceClue(PuzzleObject):
 
     def interact(self):
         if self.collected:
-            return False, "This evidence has already been collected."
+            return False, "이 증거는 이미 확보했습니다."
         self.collected = True
-        return True, f"Evidence secured: {self.title}. {self.summary}"
+        return True, f"증거 확보: {self.title}. {self.summary}"
 
     def reset(self):
         self.collected = False

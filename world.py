@@ -20,9 +20,9 @@ class DemoWorld:
     CONSOLE_STATES = ("PAST", "PAST", "PRESENT")
     # Three connected puzzle stages. Each ends at the shutter that gates it.
     STAGES = (
-        (0, 1030, "ARCHIVE BRIDGE", "Activate the past console and cross the bridge."),
-        (1030, 2030, "TIME TREE", "Water the seedling in the past to unlock this shutter."),
-        (2030, WIDTH, "ROBOT SECURITY", "Use the present console and avoid the patrol robot."),
+        (0, 1030, "자료 보관동", "과거 콘솔을 작동하고 다리를 건너세요."),
+        (1030, 2030, "시간 온실", "과거에서 묘목에 물을 주고 이 구역의 셔터를 여세요."),
+        (2030, WIDTH, "보안 구역", "현재 콘솔을 작동하고 순찰 로봇을 피하세요."),
     )
     DOORS = (
         (930, FLOOR_Y, 1030, 218),
@@ -48,9 +48,9 @@ class DemoWorld:
         ]
         self.time_tree = TimeTree(1400, self.FLOOR_Y)
         self.clues = [
-            EvidenceClue(790, 0, "Bridge inspection photo", "The western bridge was intact ten years ago."),
-            EvidenceClue(1810, 1, "Growth experiment log", "The seedling responds to the past's water supply."),
-            EvidenceClue(2700, 2, "Patrol route record", "The robot's current shell marks its old patrol route."),
+            EvidenceClue(790, 0, "다리 점검 사진", "서쪽 다리는 10년 전 온전했습니다."),
+            EvidenceClue(1810, 1, "생장 실험 기록", "과거의 급수 장치가 묘목의 성장에 필요합니다."),
+            EvidenceClue(2700, 2, "순찰 경로 기록", "현재 로봇의 파손 흔적이 과거의 순찰 경로를 보여줍니다."),
         ]
         self.guard_robot = GuardRobot(2500, self.FLOOR_Y, 2460, 2550)
         self.open_doors = set()
@@ -81,7 +81,7 @@ class DemoWorld:
             if changed:
                 opened = self._open_eligible_shutters()
                 if opened:
-                    message = "The tree grows in the present. The linked shutter opens."
+                    message = "현재에서 시간의 나무가 자랐습니다. 연결된 셔터가 열렸습니다."
             return changed, message
 
         clue_index = next(
@@ -93,7 +93,7 @@ class DemoWorld:
             if changed:
                 opened = self._open_eligible_shutters()
                 if opened:
-                    message += " The linked shutter opens."
+                    message += " 연결된 셔터가 열렸습니다."
             return changed, message
 
         console_index = next(
@@ -101,7 +101,7 @@ class DemoWorld:
             None,
         )
         if console_index is None:
-            return False, "No console or time seedling nearby."
+            return False, "근처에 조사할 대상이 없습니다."
 
         console = self.consoles[console_index]
         activated, message = console.interact(time_state)
@@ -109,11 +109,11 @@ class DemoWorld:
             return False, message
         opened = self._open_eligible_shutters()
         if console_index in self.open_doors:
-            return True, f"Console {console_index + 1} activated. The shutter opens."
+            return True, f"콘솔 {console_index + 1}을 작동했습니다. 셔터가 열렸습니다."
         if self.shutters[console_index].requires_watered_tree:
-            return True, "Console active. Water the seedling in the past to unlock the shutter."
+            return True, "콘솔이 작동했습니다. 과거에서 묘목에 물을 주면 셔터가 열립니다."
         if opened:
-            return True, "Console activated. The shutter opens."
+            return True, "콘솔이 작동했습니다. 셔터가 열렸습니다."
         return True, message
 
     def _open_eligible_shutters(self):

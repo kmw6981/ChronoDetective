@@ -43,7 +43,7 @@ DEATH_MESSAGE_SECONDS = 1.6
 
 def main():
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
-    font = load_font("C:/Windows/Fonts/arial.ttf", 18)
+    font = load_font("C:/Windows/Fonts/malgun.ttf", 18)
     assets = GameAssets()
     player = Player()
     world = DemoWorld()
@@ -58,7 +58,7 @@ def main():
     echo_duration = 0.22
     echo_pose = None
     current_stage = world.stage_index_at(player.x)
-    message = "Find the control console in the past."
+    message = "과거로 이동해 첫 콘솔을 조사하세요."
     message_time = 4.0
     running = True
     previous = time.perf_counter()
@@ -81,7 +81,7 @@ def main():
                 audio.set_timeline(clock.state)
                 current_stage = world.stage_index_at(player.x)
                 camera.follow(player.x, world.WIDTH)
-                message = "Rewound to the entrance. Try another route."
+                message = "입구에서 다시 시작합니다. 다른 경로를 찾아보세요."
                 message_time = 2.5
 
         for event in get_events():
@@ -110,17 +110,17 @@ def main():
                         audio.play_time_shift()
                         audio.set_timeline(clock.state)
                         message = (
-                            "Timeline shifted. Moved to the nearest safe spot."
+                            "끼임을 피해 가장 가까운 안전 위치로 이동했습니다."
                             if clock.last_switch_corrected
-                            else "Timeline shifted. Your position is unchanged."
+                            else "시간이 바뀌었습니다. 현재 위치를 유지합니다."
                         )
                         message_time = 2.5
                     elif clock.last_switch_rejected:
                         audio.play_blocked()
-                        message = "Blocked here. Step clear before shifting time."
+                        message = "이 위치에서는 시간 이동을 할 수 없습니다."
                         message_time = 2.2
                     else:
-                        message = "Chrono device recharging."
+                        message = "회중시계 충전 중입니다."
                         message_time = 1.2
                 elif event.key in (SDLK_w, SDLK_UP) and pressed:
                     player.request_jump()
@@ -134,7 +134,7 @@ def main():
                     world.reset()
                     current_stage = world.stage_index_at(player.x)
                     complete = False
-                    message = "Find the control console in the past."
+                    message = "과거로 이동해 첫 콘솔을 조사하세요."
                     message_time = 4.0
 
         world.update(dt)
@@ -146,15 +146,15 @@ def main():
             if player_stage != current_stage:
                 current_stage = player_stage
                 stage_name = world.STAGES[current_stage][2]
-                message = f"Stage {current_stage + 1}: {stage_name}"
+                message = f"구역 {current_stage + 1}: {stage_name}"
                 message_time = 2.8
             if player.y < FALL_DEATH_Y or world.robot_hits(player, clock.state):
                 death_timer = DEATH_MESSAGE_SECONDS
-                message = "YOU DIED"
+                message = "사망했습니다"
                 message_time = DEATH_MESSAGE_SECONDS
             elif player.x > world.EXIT_X and len(world.open_doors) == len(world.shutters):
                 complete = True
-                message = "CASE CLOSED  /  Demo complete  /  Press R to restart"
+                message = "사건 해결! R 키를 눌러 다시 시작하세요."
                 message_time = 999.0
         clear_canvas()
         past = clock.state == TimeManager.PAST
@@ -267,41 +267,42 @@ def main():
             64,
             player.facing_left,
         )
-        font.draw(28, SCREEN_HEIGHT - 42, "CHRONO DETECTIVE", (229, 234, 238))
-        font.draw(28, SCREEN_HEIGHT - 70, "A / D MOVE   W / UP JUMP   SPACE SHIFT TIME   E USE   ESC QUIT", (163, 177, 190))
+        font.draw(28, SCREEN_HEIGHT - 42, "크로노 디텍티브", (229, 234, 238))
+        font.draw(28, SCREEN_HEIGHT - 70, "A/D 이동   W/↑ 점프   SPACE 시간 이동   E 조사   R 다시 시작   ESC 종료", (163, 177, 190))
         stage_index = world.stage_index_at(player.x)
         _, _, stage_name, stage_objective = world.STAGES[stage_index]
         stage_color = (229, 205, 158) if past else (190, 211, 223)
         font.draw(
             28,
             SCREEN_HEIGHT - 104,
-            f"STAGE {stage_index + 1} / {len(world.STAGES)}   {stage_name}",
+            f"구역 {stage_index + 1} / {len(world.STAGES)}   {stage_name}",
             stage_color,
         )
         if stage_index in world.open_doors:
-            objective = "Console online. Continue through the shutter."
+            objective = "콘솔과 증거를 확보했습니다. 다음 구역으로 이동하세요."
         elif stage_index == 1:
             if not world.time_tree.watered:
                 objective = (
-                    "Water the seedling in the past."
+                    "과거에서 묘목에 물을 주세요."
                     if world.clues[stage_index].collected
-                    else "Water the seedling in the past. Recover this stage's evidence."
+                    else "과거에서 묘목에 물을 주고 이 구역의 증거를 확보하세요."
                 )
             elif not world.clues[stage_index].collected:
-                objective = "Evidence outstanding. Press E near the report."
+                objective = "증거가 남아 있습니다. 기록물 근처에서 E를 누르세요."
             else:
-                objective = "Activate the linked console in the past."
+                objective = "과거에서 연결된 콘솔을 작동하세요."
         elif not world.clues[stage_index].collected:
-            objective = f"Activate the console and recover the stage {stage_index + 1} evidence."
+            objective = f"콘솔을 작동하고 {stage_index + 1}구역의 증거를 확보하세요."
         else:
             objective = stage_objective
         font.draw(28, SCREEN_HEIGHT - 128, objective, (180, 193, 202))
         state_color = (151, 231, 191) if past else (194, 205, 214)
-        font.draw(778, SCREEN_HEIGHT - 42, clock.state, state_color)
-        chrono_status = "READY" if clock.cooldown == 0 else f"RECHARGING {clock.cooldown:.1f}s"
+        time_label = "과거" if past else "현재"
+        font.draw(778, SCREEN_HEIGHT - 42, time_label, state_color)
+        chrono_status = "전환 가능" if clock.cooldown == 0 else f"충전 중 {clock.cooldown:.1f}초"
         font.draw(778, SCREEN_HEIGHT - 70, chrono_status, state_color)
         collected_clues = sum(clue.collected for clue in world.clues)
-        font.draw(778, SCREEN_HEIGHT - 104, f"EVIDENCE {collected_clues} / {len(world.clues)}", (229, 205, 158))
+        font.draw(778, SCREEN_HEIGHT - 104, f"단서 {collected_clues} / {len(world.clues)}", (229, 205, 158))
         draw_circle(927, 498, 18, *state_color, filled=False)
         draw_line(927, 498, 927, 498 + int(14 * (1 - clock.cooldown_ratio)), *state_color)
         if message_time > 0:
@@ -311,8 +312,8 @@ def main():
             draw_rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 255, 249, 220, alpha, True)
         if death_timer > 0:
             draw_rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 8, 12, 22, 205, True)
-            font.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 + 18, "YOU DIED", (255, 126, 132))
-            font.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 18, "Rewinding to the entrance...", (230, 220, 197))
+            font.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 + 18, "사망했습니다", (255, 126, 132))
+            font.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 18, "입구로 되돌아갑니다...", (230, 220, 197))
         update_canvas()
 
     audio.stop()
