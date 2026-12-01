@@ -181,8 +181,8 @@ def main():
                 0, TimeManager.PRESENT, 0, 0, world.WIDTH, world.HEIGHT,
                 SCREEN_WIDTH, SCREEN_HEIGHT, world.FLOOR_Y,
             )
-            title_font.draw(312, 350, "크로노 디텍티브", (242, 225, 183))
-            font.draw(386, 258, "ENTER 시작", (255, 216, 149))
+            title_font.draw(292, 350, "CHRONO DETECTIVE", (242, 225, 183))
+            font.draw(376, 258, "PRESS ENTER TO START", (255, 216, 149))
             update_canvas()
             continue
         if screen_state == "CLEAR":
