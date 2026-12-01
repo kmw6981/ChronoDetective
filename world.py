@@ -1,58 +1,67 @@
-"""The demo room's aligned past and present geometry."""
+"""Three separate, tall maps and their time-shift puzzle state."""
 
-from puzzles import (
-    CollapsedBridge,
-    EvidenceClue,
-    GuardRobot,
-    SecurityConsole,
-    SecurityShutter,
-    TimeTree,
-)
+from puzzles import CollapsedBridge, EvidenceClue, GuardRobot, SecurityConsole, SecurityShutter, TimeTree
 from tile_map import TileMap
 
 
+MAPS = (
+    {
+        "name": "자료 보관동", "objective": "과거 다리와 단서를 활용해 보안 셔터를 여세요.",
+        "width": 3000, "height": 1120, "floor": 64, "spawn": (110, 88),
+        "gaps": ((430, 590), (1460, 1640), (2320, 2480)),
+        "platforms": ((590, 900, 130), (860, 1190, 196), (1150, 1480, 262), (1610, 1910, 328), (1880, 2190, 394), (2160, 2440, 460), (2440, 2670, 394)),
+        "console": (2350, 500, "PAST"), "clue": (2050, 425, "파손된 다리 도면", "당시 설계도에는 동쪽 통로가 연결되어 있습니다."),
+        "tree": None, "robot": None,
+    },
+    {
+        "name": "시간 온실", "objective": "과거에서 묘목에 물을 주고 온실 기록을 확보하세요.",
+        "width": 3400, "height": 1320, "floor": 64, "spawn": (110, 88),
+        "gaps": ((570, 760), (1780, 1960), (2810, 2980)),
+        "platforms": ((420, 760, 130), (720, 1040, 196), (1000, 1330, 262), (1290, 1620, 328), (1940, 2250, 394), (2220, 2540, 460), (2510, 2820, 526), (2800, 3100, 460)),
+        "console": (2890, 566, "PAST"), "clue": (2500, 492, "생장 실험 기록", "급수 장치의 시간 동기화 기록이 남아 있습니다."),
+        "tree": (1660, 64), "robot": None,
+    },
+    {
+        "name": "보안 구역", "objective": "현재 콘솔을 작동하고 순찰 로봇을 피해 출구로 가세요.",
+        "width": 3800, "height": 1480, "floor": 64, "spawn": (110, 88),
+        "gaps": ((510, 690), (1650, 1840), (3000, 3180)),
+        "platforms": ((500, 850, 130), (820, 1160, 196), (1130, 1470, 262), (1440, 1690, 328), (1840, 2170, 394), (2140, 2470, 460), (2440, 2770, 526), (2740, 3070, 592), (3060, 3350, 526)),
+        "console": (3140, 632, "PRESENT"), "clue": (2720, 558, "순찰 경로 기록", "잔해와 같은 표식이 과거 순찰 기록에도 있습니다."),
+        "tree": None, "robot": (1120, 64, 960, 1280),
+    },
+)
+
+
 class DemoWorld:
-    WIDTH = 3200
-    HEIGHT = 540
-    FLOOR_Y = 42
-    GAPS = ((390, 548), (1320, 1480), (2220, 2400))
-    SWITCHES = (272, 1645, 2580)
-    CONSOLE_STATES = ("PAST", "PAST", "PRESENT")
-    # Three connected puzzle stages. Each ends at the shutter that gates it.
-    STAGES = (
-        (0, 1030, "자료 보관동", "과거 콘솔을 작동하고 다리를 건너세요."),
-        (1030, 2030, "시간 온실", "과거에서 묘목에 물을 주고 이 구역의 셔터를 여세요."),
-        (2030, WIDTH, "보안 구역", "현재 콘솔을 작동하고 순찰 로봇을 피하세요."),
-    )
-    DOORS = (
-        (930, FLOOR_Y, 1030, 218),
-        (1930, FLOOR_Y, 2030, 218),
-        (2780, FLOOR_Y, 2880, 218),
-    )
-    EXIT_X = 3090
+    MAPS = MAPS
+    STAGES = tuple((0, item["width"], item["name"], item["objective"]) for item in MAPS)
 
     def __init__(self):
+        self.map_index = 0
+        self._load_map(0)
+
+    def _load_map(self, index):
+        self.map_index = index
+        data = self.MAPS[index]
+        self.WIDTH = data["width"]
+        self.HEIGHT = data["height"]
+        self.FLOOR_Y = data["floor"]
+        self.spawn = data["spawn"]
+        self.GAPS = data["gaps"]
+        self.PLATFORMS = tuple((x1, y, x2, y + 26) for x1, x2, y in data["platforms"])
+        self.EXIT_X = self.WIDTH - 90
+        door_left = self.WIDTH - 430
+        self.DOORS = ((door_left, self.FLOOR_Y, door_left + 90, self.FLOOR_Y + 190),)
         self.bridges = [CollapsedBridge(left, right, self.FLOOR_Y) for left, right in self.GAPS]
-        self.consoles = [
-            SecurityConsole(x, state, index)
-            for index, (x, state) in enumerate(zip(self.SWITCHES, self.CONSOLE_STATES))
-        ]
-        self.shutters = [
-            SecurityShutter(
-                bounds,
-                index,
-                requires_watered_tree=index == 1,
-                required_clue_index=index,
-            )
-            for index, bounds in enumerate(self.DOORS)
-        ]
-        self.time_tree = TimeTree(1400, self.FLOOR_Y)
-        self.clues = [
-            EvidenceClue(790, 0, "다리 점검 사진", "서쪽 다리는 10년 전 온전했습니다."),
-            EvidenceClue(1810, 1, "생장 실험 기록", "과거의 급수 장치가 묘목의 성장에 필요합니다."),
-            EvidenceClue(2700, 2, "순찰 경로 기록", "현재 로봇의 파손 흔적이 과거의 순찰 경로를 보여줍니다."),
-        ]
-        self.guard_robot = GuardRobot(2500, self.FLOOR_Y, 2460, 2550)
+        console_x, console_y, console_state = data["console"]
+        self.consoles = [SecurityConsole(console_x, console_state, 0, console_y)]
+        self.shutters = [SecurityShutter(self.DOORS[0], 0, requires_watered_tree=data["tree"] is not None, required_clue_index=0)]
+        self.time_tree = TimeTree(*data["tree"]) if data["tree"] else TimeTree(-10000, self.FLOOR_Y)
+        clue_x, clue_y, clue_title, clue_summary = data["clue"]
+        self.clues = [EvidenceClue(clue_x, index, clue_title, clue_summary, clue_y) for index in (index,)]
+        self.guard_robot = (
+            GuardRobot(*data["robot"]) if data["robot"] else GuardRobot(-10000, self.FLOOR_Y, -10000, -10000)
+        )
         self.open_doors = set()
         self.tile_map = TileMap(self)
 
@@ -66,82 +75,52 @@ class DemoWorld:
         segments.append((start, 0, self.WIDTH, self.FLOOR_Y))
         return segments
 
-    def stage_index_at(self, x):
-        for index, (_, stage_end, _, _) in enumerate(self.STAGES):
-            if x < stage_end or index == len(self.STAGES) - 1:
-                return index
-        return len(self.STAGES) - 1
+    def stage_index_at(self, _x):
+        return self.map_index
 
     def update(self, dt):
         self.guard_robot.update(dt)
 
     def interact(self, player, time_state):
-        if self.time_tree.is_near(player):
+        if self.time_tree.x > -1000 and self.time_tree.is_near(player):
             changed, message = self.time_tree.interact(time_state)
             if changed:
-                opened = self._open_eligible_shutters()
-                if opened:
-                    message = "현재에서 시간의 나무가 자랐습니다. 연결된 셔터가 열렸습니다."
+                self._open_eligible_shutters()
             return changed, message
-
-        clue_index = next(
-            (index for index, clue in enumerate(self.clues) if clue.is_near(player)),
-            None,
-        )
-        if clue_index is not None:
-            changed, message = self.clues[clue_index].interact()
-            if changed:
-                opened = self._open_eligible_shutters()
-                if opened:
-                    message += " 연결된 셔터가 열렸습니다."
+        clue = self.clues[0]
+        if clue.is_near(player):
+            changed, message = clue.interact()
+            self._open_eligible_shutters()
+            if changed and 0 in self.open_doors:
+                message += " 보안 셔터가 열렸습니다."
             return changed, message
-
-        console_index = next(
-            (index for index, console in enumerate(self.consoles) if console.is_near(player)),
-            None,
-        )
-        if console_index is None:
-            return False, "근처에 조사할 대상이 없습니다."
-
-        console = self.consoles[console_index]
+        console = self.consoles[0]
         activated, message = console.interact(time_state)
-        if not activated:
-            return False, message
-        opened = self._open_eligible_shutters()
-        if console_index in self.open_doors:
-            return True, f"콘솔 {console_index + 1}을 작동했습니다. 셔터가 열렸습니다."
-        if self.shutters[console_index].requires_watered_tree:
-            return True, "콘솔이 작동했습니다. 과거에서 묘목에 물을 주면 셔터가 열립니다."
-        if opened:
-            return True, "콘솔이 작동했습니다. 셔터가 열렸습니다."
-        return True, message
+        if activated:
+            self._open_eligible_shutters()
+            if 0 in self.open_doors:
+                message = "콘솔과 증거 확인을 마쳤습니다. 셔터가 열렸습니다."
+            elif self.shutters[0].requires_watered_tree:
+                message = "콘솔이 작동했습니다. 과거에서 묘목에 물을 주세요."
+        return activated, message
 
     def _open_eligible_shutters(self):
-        newly_opened = []
-        for index, shutter in enumerate(self.shutters):
-            console = self.consoles[index]
-            clue_collected = (
-                shutter.required_clue_index is None
-                or self.clues[shutter.required_clue_index].collected
-            )
-            if shutter.can_open(console, self.time_tree, clue_collected) and shutter.open():
-                self.open_doors.add(index)
-                newly_opened.append(index)
-        return newly_opened
+        clue_collected = self.clues[0].collected
+        if self.shutters[0].can_open(self.consoles[0], self.time_tree, clue_collected):
+            if self.shutters[0].open():
+                self.open_doors.add(0)
 
     def robot_hits(self, player, time_state):
-        return time_state == "PAST" and self.guard_robot.overlaps_player(player)
+        return self.map_index == 2 and time_state == "PAST" and self.guard_robot.overlaps_player(player)
+
+    def next_map(self):
+        if self.map_index >= len(self.MAPS) - 1:
+            return False
+        self._load_map(self.map_index + 1)
+        return True
 
     def reset(self):
-        self.open_doors.clear()
-        self.time_tree.reset()
-        self.guard_robot.reset()
-        for clue in self.clues:
-            clue.reset()
-        for console in self.consoles:
-            console.activated = False
-        for shutter in self.shutters:
-            shutter.opened = False
+        self._load_map(0)
 
     def solids(self, time_state, open_doors=None):
         open_doors = self.open_doors if open_doors is None else open_doors
