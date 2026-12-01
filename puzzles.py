@@ -122,9 +122,10 @@ class GuardRobot(PuzzleObject):
     WRECK_WIDTH = 82
     WRECK_HEIGHT = 54
 
-    def __init__(self, x, floor_y, patrol_left, patrol_right, speed=88):
-        super().__init__(x, floor_y + self.HEIGHT / 2)
+    def __init__(self, x, floor_y, patrol_left, patrol_right, speed=88, route_y=None):
+        super().__init__(x, (floor_y if route_y is None else route_y) + self.HEIGHT / 2)
         self.floor_y = floor_y
+        self.route_y = float(floor_y if route_y is None else route_y)
         self.start_x = float(x)
         self.patrol_left = float(patrol_left)
         self.patrol_right = float(patrol_right)
@@ -145,9 +146,9 @@ class GuardRobot(PuzzleObject):
         half_width = self.WIDTH / 2
         return (
             self.x - half_width,
-            self.floor_y,
+            self.route_y,
             self.x + half_width,
-            self.floor_y + self.HEIGHT,
+            self.route_y + self.HEIGHT,
         )
 
     @property
@@ -155,9 +156,9 @@ class GuardRobot(PuzzleObject):
         half_width = self.WRECK_WIDTH / 2
         return (
             self.start_x - half_width,
-            self.floor_y,
+            self.route_y,
             self.start_x + half_width,
-            self.floor_y + self.WRECK_HEIGHT,
+            self.route_y + self.WRECK_HEIGHT,
         )
 
     def overlaps_player(self, player):
