@@ -66,6 +66,22 @@ def main():
         for event in get_events():
             if event.type == SDL_QUIT or (event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE):
                 running = False
+            elif event.type == SDL_KEYDOWN and event.key == SDLK_r:
+                if complete:
+                    world.reset()
+                    message = "첫 번째 맵부터 다시 시작합니다."
+                else:
+                    world.restart_current()
+                    message = "현재 맵을 입구부터 다시 시작합니다."
+                player = Player(*world.spawn)
+                clock = TimeManager()
+                audio.set_timeline(clock.state)
+                camera.follow(player.x, player.y, world.WIDTH, world.HEIGHT)
+                complete = False
+                death_timer = 0.0
+                echo_pose = None
+                echo_timer = 0.0
+                message_time = 3.0
             elif death_timer > 0:
                 continue
             elif event.type in (SDL_KEYDOWN, SDL_KEYUP):
@@ -96,14 +112,6 @@ def main():
                     player.request_jump()
                 elif event.key == SDLK_e and pressed:
                     _, message = world.interact(player, clock.state)
-                    message_time = 3.0
-                elif event.key == SDLK_r and pressed and complete:
-                    world.reset()
-                    player = Player(*world.spawn)
-                    clock = TimeManager()
-                    audio.set_timeline(clock.state)
-                    complete = False
-                    message = "첫 번째 맵부터 다시 시작합니다."
                     message_time = 3.0
 
         world.update(dt)
@@ -157,13 +165,20 @@ def main():
                 assets.draw_guard_robot(clock.state, camera.screen_x(robot_x), camera.screen_y(world.FLOOR_Y))
 
         for index, console in enumerate(world.consoles):
-            if camera.is_visible(console.x, console.y + 48, 132, 126, 8):
-                powered = clock.state == console.required_state or index in world.open_doors
-                assets.draw_tile(2, 0 if powered else 1, camera.screen_x(console.x), camera.screen_y(console.y + 48), 132, 126)
+            console_surface = world.tile_map.surface_height_at(console.x)
+            powered = clock.state == console.required_state or index in world.open_doors
+            console_row = 0 if powered else 1
+            # The two era variants have different transparent padding below them.
+            base_offset = 40 if console_row == 0 else 63
+            console_draw_y = console_surface + base_offset
+            if camera.is_visible(console.x, console_draw_y, 132, 126, 8):
+                assets.draw_tile(2, console_row, camera.screen_x(console.x), camera.screen_y(console_draw_y), 132, 126)
         for shutter in world.shutters:
             x1, y1, x2, y2 = shutter.bounds
             if camera.is_visible((x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1, 8):
-                assets.draw_tile(3, 1 if shutter.opened else 0, camera.screen_x((x1 + x2) / 2), camera.screen_y((y1 + y2) / 2), x2 - x1, y2 - y1)
+                door_row = 1 if shutter.opened else 0
+                door_center_y = (y1 + y2) / 2 - (36 if door_row == 0 else 0)
+                assets.draw_tile(3, door_row, camera.screen_x((x1 + x2) / 2), camera.screen_y(door_center_y), x2 - x1, y2 - y1)
         if camera.is_visible(world.EXIT_X, world.FLOOR_Y + 120, 100, 240, 8):
             assets.draw_tile(3, 1, camera.screen_x(world.EXIT_X), camera.screen_y(world.FLOOR_Y + 120), 100, 240)
         for clue in world.clues:
@@ -188,7 +203,7 @@ def main():
         if 0 in world.open_doors:
             objective = "셔터가 열렸습니다. 오른쪽 출구로 이동하세요."
         font.draw(28, SCREEN_HEIGHT - 38, "크로노 디텍티브", (229, 234, 238))
-        font.draw(28, SCREEN_HEIGHT - 66, "A/D 이동   W/↑ 점프   SPACE 시간 이동   E 조사   R 다시 시작   ESC 종료", (163, 177, 190))
+        font.draw(28, SCREEN_HEIGHT - 66, "A/D 이동   W/↑ 점프   SPACE 시간 이동   E 조사   R 맵 재시작   ESC 종료", (163, 177, 190))
         font.draw(28, SCREEN_HEIGHT - 98, f"맵 {world.map_index + 1} / 3   {map_name}", (229, 205, 158))
         font.draw(28, SCREEN_HEIGHT - 122, objective, (180, 193, 202))
         past = clock.state == TimeManager.PAST

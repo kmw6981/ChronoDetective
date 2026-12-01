@@ -124,6 +124,10 @@ class DemoWorld:
     def reset(self):
         self._load_map(0)
 
+    def restart_current(self):
+        """Reload this map's puzzle state and return the player to its spawn."""
+        self._load_map(self.map_index)
+
     def solids(self, time_state, open_doors=None):
         open_doors = self.open_doors if open_doors is None else open_doors
         return self.tile_map.solids(time_state, open_doors)

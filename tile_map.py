@@ -25,6 +25,12 @@ class TileMap:
             boxes.append(world.guard_robot.wreckage_bounds)
         return boxes
 
+    def surface_height_at(self, world_x):
+        """Return the top of the highest walkable surface beneath an object."""
+        surfaces = self.world.floor_segments + list(self.world.PLATFORMS)
+        heights = [top for left, _, right, top in surfaces if left <= world_x <= right]
+        return max(heights, default=self.world.FLOOR_Y)
+
     def visible_platform_tiles(self, camera_x, camera_y, viewport_width, viewport_height):
         """Yield visible floor and raised platform chunks with their top heights."""
         viewport_right = camera_x + viewport_width
