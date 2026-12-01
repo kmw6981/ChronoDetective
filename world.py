@@ -54,7 +54,7 @@ MAPS = (
         "hidden_platforms": ((3360, 3630, 770),), "clue_state": "PRESENT",
         "generator": (2640, 610), "lift": (3000, 638, 704, 220, 46),
         "console": (3780, 900, "PRESENT"), "clue": (3200, 750, "시간 사진 기록", "현재에 촬영한 사진이 과거의 숨은 통로를 기록합니다."),
-        "tree": None, "robot": (980, 64, 900, 1120, 105, 176),
+        "tree": None, "robot": (980, 64, 900, 1120, 105),
     },
 )
 
@@ -109,9 +109,12 @@ class DemoWorld:
             clue_x, index, clue_title, clue_summary, clue_surface + 32,
             required_state=data.get("clue_state"),
         )]
-        self.guard_robot = (
-            GuardRobot(*data["robot"]) if data["robot"] else GuardRobot(-10000, self.FLOOR_Y, -10000, -10000)
-        )
+        if data["robot"]:
+            robot_data = data["robot"]
+            robot_route_y = self.tile_map.surface_height_at(robot_data[0])
+            self.guard_robot = GuardRobot(*robot_data, route_y=robot_route_y)
+        else:
+            self.guard_robot = GuardRobot(-10000, self.FLOOR_Y, -10000, -10000)
         self.open_doors = set()
 
     @property
