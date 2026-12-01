@@ -95,6 +95,8 @@ class DemoWorld:
                 message += " 보안 셔터가 열렸습니다."
             return changed, message
         console = self.consoles[0]
+        if not console.is_near(player):
+            return False, "근처에 조사할 대상이 없습니다."
         activated, message = console.interact(time_state)
         if activated:
             self._open_eligible_shutters()

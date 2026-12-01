@@ -175,9 +175,14 @@ def main():
 
         map_name = world.MAPS[world.map_index]["name"]
         objective = world.MAPS[world.map_index]["objective"]
-        if world.map_index == 1 and world.time_tree.watered and not world.clues[0].collected:
-            objective = "묘목은 자랐습니다. 온실 기록을 확보하세요."
-        elif 0 in world.open_doors:
+        if world.map_index == 1:
+            if not world.time_tree.watered:
+                objective = "과거에서 묘목에 물을 주고 온실 기록을 확보하세요."
+            elif not world.clues[0].collected:
+                objective = "온실 기록물을 찾아 조사하세요."
+            else:
+                objective = "과거에서 온실 콘솔을 작동하세요."
+        if 0 in world.open_doors:
             objective = "셔터가 열렸습니다. 오른쪽 출구로 이동하세요."
         font.draw(28, SCREEN_HEIGHT - 38, "크로노 디텍티브", (229, 234, 238))
         font.draw(28, SCREEN_HEIGHT - 66, "A/D 이동   W/↑ 점프   SPACE 시간 이동   E 조사   R 다시 시작   ESC 종료", (163, 177, 190))
