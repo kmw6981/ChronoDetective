@@ -54,6 +54,9 @@ def main():
     complete = False
     death_timer = 0.0
     transition_flash = 0.0
+    echo_timer = 0.0
+    echo_duration = 0.22
+    echo_pose = None
     current_stage = world.stage_index_at(player.x)
     message = "Find the control console in the past."
     message_time = 4.0
@@ -67,6 +70,9 @@ def main():
         clock.update(dt)
         message_time = max(0.0, message_time - dt)
         transition_flash = max(0.0, transition_flash - dt)
+        echo_timer = max(0.0, echo_timer - dt)
+        if echo_timer == 0:
+            echo_pose = None
         if death_timer > 0:
             death_timer = max(0.0, death_timer - dt)
             if death_timer == 0:
@@ -90,12 +96,16 @@ def main():
                     player.right = pressed
                 elif event.key == SDLK_SPACE and pressed:
                     target = TimeManager.PAST if clock.state == TimeManager.PRESENT else TimeManager.PRESENT
+                    animation, frame = player.animation_frame()
+                    previous_pose = (animation, frame, player.x, player.y + 5, player.facing_left)
                     if clock.switch(
                         player,
                         world.solids(target),
                         bounds=(0, world.WIDTH),
                     ):
                         transition_flash = 0.2
+                        echo_pose = previous_pose
+                        echo_timer = echo_duration
                         audio.play_time_shift()
                         audio.set_timeline(clock.state)
                         message = (
@@ -236,6 +246,17 @@ def main():
                     world.FLOOR_Y + 28,
                 )
         animation, frame = player.animation_frame()
+        if echo_pose is not None and echo_timer > 0:
+            echo_animation, echo_frame, echo_x, echo_y, echo_facing_left = echo_pose
+            assets.draw_player_echo(
+                echo_animation,
+                echo_frame,
+                camera.screen_x(echo_x),
+                echo_y,
+                64,
+                echo_facing_left,
+                0.38 * echo_timer / echo_duration,
+            )
         assets.draw_player(
             animation,
             frame,

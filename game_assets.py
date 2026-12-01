@@ -82,6 +82,13 @@ class GameAssets:
             height,
         )
 
+    def draw_player_echo(self, animation, frame, x, y, height, facing_left, opacity):
+        self.detective_sheet.opacify(opacity)
+        try:
+            self.draw_player(animation, frame, x, y, height, facing_left)
+        finally:
+            self.detective_sheet.opacify(1.0)
+
     def draw_time_tree(self, time_state, watered, x, y):
         if time_state == "PRESENT" and watered:
             self.time_tree.draw(x, y, 240, 160)
