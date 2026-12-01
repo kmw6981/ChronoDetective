@@ -9,8 +9,9 @@ AUDIO_DIR = Path(__file__).resolve().parent / "assets"
 
 
 class AudioManager:
-    MUSIC_VOLUME = 30
-    EFFECT_VOLUME = 72
+    MUSIC_VOLUME = 36
+    EFFECT_VOLUME = 58
+    MUSIC_FADE_SECONDS = 0.4
 
     def __init__(self):
         self.music = {}
@@ -18,6 +19,7 @@ class AudioManager:
         self.blocked_sound = None
         self.current_state = None
         self.current_track = None
+        self.fade_elapsed = 0.0
         self.enabled = False
         try:
             self.music = {
@@ -40,9 +42,17 @@ class AudioManager:
         self.current_track = self.music.get(time_state)
         if self.current_track is None:
             return
-        self.current_track.set_volume(self.MUSIC_VOLUME)
+        self.fade_elapsed = 0.0
+        self.current_track.set_volume(0)
         self.current_track.repeat_play()
         self.current_state = time_state
+
+    def update(self, dt):
+        if not self.enabled or self.current_track is None:
+            return
+        self.fade_elapsed = min(self.MUSIC_FADE_SECONDS, self.fade_elapsed + dt)
+        blend = self.fade_elapsed / self.MUSIC_FADE_SECONDS
+        self.current_track.set_volume(round(self.MUSIC_VOLUME * blend))
 
     def play_time_shift(self):
         if self.enabled and self.switch_sound is not None:
