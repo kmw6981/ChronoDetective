@@ -118,6 +118,13 @@ def main():
         if not complete and death_timer == 0:
             player.update(dt, world.solids(clock.state), (0, world.WIDTH))
             camera.follow(player.x, player.y, world.WIDTH, world.HEIGHT)
+            if (
+                world.TREE_BRIDGE_END_X is not None
+                and world.time_tree.watered
+                and clock.state == "PRESENT"
+                and player.x >= world.TREE_BRIDGE_END_X
+            ):
+                world.tree_bridge_crossed = True
             if world.robot_hits(player, clock.state) or player.y < FALL_DEATH_Y:
                 death_timer = DEATH_MESSAGE_SECONDS
                 message = "사망했습니다"
@@ -158,9 +165,16 @@ def main():
 
         tree = world.time_tree
         tree_surface = world.tile_map.surface_height_at(tree.x)
-        tree_draw_y = tree_surface + (80 if clock.state == "PRESENT" and tree.watered else 56)
-        if tree.x > -1000 and camera.is_visible(tree.x, tree_draw_y, 240, 170, 8):
-            assets.draw_time_tree(clock.state, tree.watered, camera.screen_x(tree.x), camera.screen_y(tree_draw_y))
+        tree_grown = clock.state == "PRESENT" and tree.watered
+        tree_draw_x = tree.platform_center_x if tree_grown else tree.x
+        tree_draw_width = tree.platform_width if tree_grown else 112
+        tree_draw_height = 160 if tree_grown else 112
+        tree_draw_y = tree_surface + tree_draw_height / 2
+        if tree.x > -1000 and camera.is_visible(tree_draw_x, tree_draw_y, tree_draw_width, tree_draw_height, 8):
+            assets.draw_time_tree(
+                clock.state, tree.watered, camera.screen_x(tree_draw_x),
+                camera.screen_y(tree_draw_y), tree.platform_width,
+            )
         if world.map_index == 2:
             robot_x = world.guard_robot.x if clock.state == "PAST" else world.guard_robot.start_x
             if camera.is_visible(robot_x, world.FLOOR_Y + 38, 112, 96, 8):
@@ -197,7 +211,9 @@ def main():
         objective = world.MAPS[world.map_index]["objective"]
         if world.map_index == 1:
             if not world.time_tree.watered:
-                objective = "과거에서 묘목에 물을 주고 온실 기록을 확보하세요."
+                objective = "과거에서 묘목에 물을 주세요. 나무가 다음 발판까지 자랍니다."
+            elif not world.tree_bridge_crossed:
+                objective = "현재로 이동해 자란 나무 다리를 건너세요."
             elif not world.clues[0].collected:
                 objective = "온실 기록물을 찾아 조사하세요."
             else:

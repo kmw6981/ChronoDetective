@@ -94,9 +94,9 @@ class GameAssets:
         finally:
             self.detective_sheet.opacify(1.0)
 
-    def draw_time_tree(self, time_state, watered, x, y):
+    def draw_time_tree(self, time_state, watered, x, y, grown_width=240):
         if time_state == "PRESENT" and watered:
-            self.time_tree.draw(x, y, 240, 160)
+            self.time_tree.draw(x, y, grown_width, 160)
         else:
             self.seedling.draw(x, y, 112, 112)
 
