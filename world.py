@@ -1,6 +1,7 @@
 """The demo room's aligned past and present geometry."""
 
 from puzzles import CollapsedBridge, GuardRobot, SecurityConsole, SecurityShutter, TimeTree
+from tile_map import TileMap
 
 
 class DemoWorld:
@@ -36,6 +37,7 @@ class DemoWorld:
         self.time_tree = TimeTree(1400, self.FLOOR_Y)
         self.guard_robot = GuardRobot(2500, self.FLOOR_Y, 2460, 2550)
         self.open_doors = set()
+        self.tile_map = TileMap(self)
 
     @property
     def floor_segments(self):
@@ -108,16 +110,4 @@ class DemoWorld:
 
     def solids(self, time_state, open_doors=None):
         open_doors = self.open_doors if open_doors is None else open_doors
-        ground = list(self.floor_segments)
-        if time_state == "PAST":
-            ground.extend(bridge.bounds for bridge in self.bridges if bridge.is_solid(time_state))
-        elif self.time_tree.watered:
-            ground.append(self.time_tree.platform_bounds)
-        ground.extend(
-            shutter.bounds
-            for index, shutter in enumerate(self.shutters)
-            if index not in open_doors
-        )
-        if time_state == "PRESENT":
-            ground.append(self.guard_robot.wreckage_bounds)
-        return ground
+        return self.tile_map.solids(time_state, open_doors)
