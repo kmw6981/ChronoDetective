@@ -30,18 +30,20 @@ class SecurityConsole(PuzzleObject):
 
 
 class SecurityShutter(PuzzleObject):
-    def __init__(self, bounds, console_index, requires_watered_tree=False):
+    def __init__(self, bounds, console_index, requires_watered_tree=False, required_clue_index=None):
         x1, y1, x2, y2 = bounds
         super().__init__((x1 + x2) / 2, (y1 + y2) / 2)
         self.bounds = bounds
         self.console_index = console_index
         self.requires_watered_tree = requires_watered_tree
+        self.required_clue_index = required_clue_index
         self.opened = False
 
-    def can_open(self, console, tree):
+    def can_open(self, console, tree, clue_collected=False):
         return (
             console.activated
             and (not self.requires_watered_tree or tree.watered)
+            and (self.required_clue_index is None or clue_collected)
         )
 
     def open(self):
@@ -90,6 +92,24 @@ class TimeTree(PuzzleObject):
 
     def reset(self):
         self.watered = False
+
+
+class EvidenceClue(PuzzleObject):
+    def __init__(self, x, stage_index, title, summary):
+        super().__init__(x, y=68, interaction_radius=60)
+        self.stage_index = stage_index
+        self.title = title
+        self.summary = summary
+        self.collected = False
+
+    def interact(self):
+        if self.collected:
+            return False, "This evidence has already been collected."
+        self.collected = True
+        return True, f"Evidence secured: {self.title}. {self.summary}"
+
+    def reset(self):
+        self.collected = False
 
 
 class GuardRobot(PuzzleObject):
