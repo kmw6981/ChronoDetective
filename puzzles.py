@@ -14,8 +14,8 @@ class PuzzleObject:
 
 
 class SecurityConsole(PuzzleObject):
-    def __init__(self, x, required_state, shutter_index):
-        super().__init__(x, interaction_radius=72)
+    def __init__(self, x, required_state, shutter_index, y=0):
+        super().__init__(x, y=y, interaction_radius=90)
         self.required_state = required_state
         self.shutter_index = shutter_index
         self.activated = False
@@ -65,11 +65,10 @@ class CollapsedBridge(PuzzleObject):
 
 class TimeTree(PuzzleObject):
     PLATFORM_WIDTH = 200
-    PLATFORM_BOTTOM = 54
-    PLATFORM_TOP = 80
+    PLATFORM_THICKNESS = 26
 
-    def __init__(self, x, floor_y):
-        super().__init__(x, floor_y + 30, interaction_radius=82)
+    def __init__(self, x, floor_y, y=None):
+        super().__init__(x, floor_y + 30 if y is None else y, interaction_radius=90)
         self.floor_y = floor_y
         self.watered = False
 
@@ -84,11 +83,12 @@ class TimeTree(PuzzleObject):
     @property
     def platform_bounds(self):
         half_width = self.PLATFORM_WIDTH / 2
+        platform_top = self.floor_y + 38
         return (
             self.x - half_width,
-            self.PLATFORM_BOTTOM,
+            platform_top - self.PLATFORM_THICKNESS,
             self.x + half_width,
-            self.PLATFORM_TOP,
+            platform_top,
         )
 
     def reset(self):
@@ -96,8 +96,8 @@ class TimeTree(PuzzleObject):
 
 
 class EvidenceClue(PuzzleObject):
-    def __init__(self, x, stage_index, title, summary):
-        super().__init__(x, y=68, interaction_radius=60)
+    def __init__(self, x, stage_index, title, summary, y=0):
+        super().__init__(x, y=y, interaction_radius=74)
         self.stage_index = stage_index
         self.title = title
         self.summary = summary
