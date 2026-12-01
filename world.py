@@ -1,6 +1,13 @@
 """The demo room's aligned past and present geometry."""
 
-from puzzles import CollapsedBridge, GuardRobot, SecurityConsole, SecurityShutter, TimeTree
+from puzzles import (
+    CollapsedBridge,
+    EvidenceClue,
+    GuardRobot,
+    SecurityConsole,
+    SecurityShutter,
+    TimeTree,
+)
 from tile_map import TileMap
 
 
@@ -31,10 +38,20 @@ class DemoWorld:
             for index, (x, state) in enumerate(zip(self.SWITCHES, self.CONSOLE_STATES))
         ]
         self.shutters = [
-            SecurityShutter(bounds, index, requires_watered_tree=index == 1)
+            SecurityShutter(
+                bounds,
+                index,
+                requires_watered_tree=index == 1,
+                required_clue_index=index,
+            )
             for index, bounds in enumerate(self.DOORS)
         ]
         self.time_tree = TimeTree(1400, self.FLOOR_Y)
+        self.clues = [
+            EvidenceClue(790, 0, "Bridge inspection photo", "The western bridge was intact ten years ago."),
+            EvidenceClue(1810, 1, "Growth experiment log", "The seedling responds to the past's water supply."),
+            EvidenceClue(2700, 2, "Patrol route record", "The robot's current shell marks its old patrol route."),
+        ]
         self.guard_robot = GuardRobot(2500, self.FLOOR_Y, 2460, 2550)
         self.open_doors = set()
         self.tile_map = TileMap(self)
@@ -67,6 +84,18 @@ class DemoWorld:
                     message = "The tree grows in the present. The linked shutter opens."
             return changed, message
 
+        clue_index = next(
+            (index for index, clue in enumerate(self.clues) if clue.is_near(player)),
+            None,
+        )
+        if clue_index is not None:
+            changed, message = self.clues[clue_index].interact()
+            if changed:
+                opened = self._open_eligible_shutters()
+                if opened:
+                    message += " The linked shutter opens."
+            return changed, message
+
         console_index = next(
             (index for index, console in enumerate(self.consoles) if console.is_near(player)),
             None,
@@ -91,7 +120,11 @@ class DemoWorld:
         newly_opened = []
         for index, shutter in enumerate(self.shutters):
             console = self.consoles[index]
-            if shutter.can_open(console, self.time_tree) and shutter.open():
+            clue_collected = (
+                shutter.required_clue_index is None
+                or self.clues[shutter.required_clue_index].collected
+            )
+            if shutter.can_open(console, self.time_tree, clue_collected) and shutter.open():
                 self.open_doors.add(index)
                 newly_opened.append(index)
         return newly_opened
@@ -103,6 +136,8 @@ class DemoWorld:
         self.open_doors.clear()
         self.time_tree.reset()
         self.guard_robot.reset()
+        for clue in self.clues:
+            clue.reset()
         for console in self.consoles:
             console.activated = False
         for shutter in self.shutters:
