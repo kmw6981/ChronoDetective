@@ -26,7 +26,6 @@ DEATH_MESSAGE_SECONDS = 1.6
 def main():
     open_canvas(SCREEN_WIDTH, SCREEN_HEIGHT)
     font = load_font("C:/Windows/Fonts/malgun.ttf", 18)
-    title_font = load_font("C:/Windows/Fonts/malgun.ttf", 42)
     assets = GameAssets()
     world = DemoWorld()
     player = Player(*world.spawn)
@@ -181,16 +180,7 @@ def main():
             update_canvas()
             continue
         if screen_state == "CLEAR":
-            assets.draw_background(
-                2, TimeManager.PRESENT, max(0, (world.WIDTH - SCREEN_WIDTH) / 2), 0,
-                world.WIDTH, world.HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, world.FLOOR_Y,
-            )
-            draw_rectangle(72, 84, SCREEN_WIDTH - 72, SCREEN_HEIGHT - 54, 8, 18, 29, 218, True)
-            title_font.draw(238, 365, "모든 사건 해결!", (242, 225, 183))
-            font.draw(222, 328, "세 개의 시간 퍼즐을 모두 풀었습니다.", (206, 219, 220))
-            assets.draw_player("idle", 0, SCREEN_WIDTH / 2, 224, 116, False)
-            font.draw(310, 151, "R 처음부터 다시하기", (255, 216, 149))
-            font.draw(404, 108, "ESC 종료", (163, 177, 190))
+            assets.clear_screen.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT)
             update_canvas()
             continue
         assets.draw_background(

@@ -28,6 +28,7 @@ class GameAssets:
 
     def __init__(self):
         self.title_screen = load_image(str(ASSET_DIR / "title_screen.png"))
+        self.clear_screen = load_image(str(ASSET_DIR / "clear_screen.png"))
         self.detective_sheet = load_image(str(ASSET_DIR / "detective_spr.png"))
         self.past_background = load_image(str(ASSET_DIR / "past_lab.png"))
         self.present_background = load_image(str(ASSET_DIR / "present_lab.png"))
