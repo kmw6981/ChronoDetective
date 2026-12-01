@@ -16,6 +16,8 @@ class TileMap:
         )
         if time_state == "PRESENT" and world.time_tree.watered:
             boxes.append(world.time_tree.platform_bounds)
+        if time_state == "PRESENT" and world.clockwork_lift is not None and world.generator.powered:
+            boxes.append(world.clockwork_lift.bounds)
         boxes.extend(
             shutter.bounds
             for index, shutter in enumerate(world.shutters)

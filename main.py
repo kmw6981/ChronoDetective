@@ -114,7 +114,7 @@ def main():
                     _, message = world.interact(player, clock.state)
                     message_time = 3.0
 
-        world.update(dt)
+        world.update(dt, player, clock.state)
         if not complete and death_timer == 0:
             player.update(dt, world.solids(clock.state), (0, world.WIDTH))
             camera.follow(player.x, player.y, world.WIDTH, world.HEIGHT)
@@ -175,6 +175,23 @@ def main():
                 clock.state, tree.watered, camera.screen_x(tree_draw_x),
                 camera.screen_y(tree_draw_y), tree.platform_width,
             )
+        if world.generator.x > -1000:
+            generator_surface = world.tile_map.surface_height_at(world.generator.x)
+            generator_y = generator_surface + 64
+            if camera.is_visible(world.generator.x, generator_y, 180, 132, 8):
+                assets.draw_generator(camera.screen_x(world.generator.x), camera.screen_y(generator_y))
+        if world.waterwheel.x > -1000:
+            wheel_surface = world.tile_map.surface_height_at(world.waterwheel.x)
+            wheel_y = wheel_surface + 64
+            if camera.is_visible(world.waterwheel.x, wheel_y, 190, 132, 8):
+                assets.draw_waterwheel(camera.screen_x(world.waterwheel.x), camera.screen_y(wheel_y))
+        if world.clockwork_lift is not None and world.generator.powered:
+            lift = world.clockwork_lift
+            lift_y = lift.y + 44
+            if camera.is_visible(lift.x, lift_y, lift.width + 100, 132, 8):
+                assets.draw_clockwork_lift(
+                    camera.screen_x(lift.x), camera.screen_y(lift_y), lift.width + 100, 132,
+                )
         if world.map_index == 2:
             robot_x = world.guard_robot.x if clock.state == "PAST" else world.guard_robot.start_x
             robot_route_y = world.guard_robot.route_y
@@ -210,8 +227,19 @@ def main():
 
         map_name = world.MAPS[world.map_index]["name"]
         objective = world.MAPS[world.map_index]["objective"]
+        if world.map_index == 0 and world.generator.x > -1000:
+            if not world.generator.powered:
+                objective = "과거에서 시간 발전기를 복구하세요."
+            elif not world.lift_used:
+                objective = "현재로 전환해 움직이는 승강기를 타고 위층에 오르세요."
+            elif not world.clues[0].collected:
+                objective = "기록 보관층에서 단서를 찾아 조사하세요."
+            elif not world.consoles[0].activated:
+                objective = "과거에서 보안 콘솔을 작동하세요."
         if world.map_index == 1:
-            if not world.time_tree.watered:
+            if world.waterwheel.x > -1000 and not world.waterwheel.opened:
+                objective = "과거에서 수차 밸브를 열어 급수로를 연결하세요."
+            elif not world.time_tree.watered:
                 objective = "과거에서 묘목에 물을 주세요. 나무가 다음 발판까지 자랍니다."
             elif not world.tree_bridge_crossed:
                 objective = "현재로 이동해 자란 나무 다리를 건너세요."

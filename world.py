@@ -1,6 +1,9 @@
 """Three separate, tall maps and their time-shift puzzle state."""
 
-from puzzles import CollapsedBridge, EvidenceClue, GuardRobot, SecurityConsole, SecurityShutter, TimeTree
+from puzzles import (
+    ClockworkLift, CollapsedBridge, EvidenceClue, GuardRobot, SecurityConsole,
+    SecurityShutter, TimeGenerator, TimeTree, WaterwheelValve,
+)
 from tile_map import TileMap
 
 
@@ -61,9 +64,19 @@ class DemoWorld:
         self.DOORS = ((door_left, self.FLOOR_Y, door_left + 90, self.FLOOR_Y + 190),)
         bridge_gaps = data.get("bridge_gaps", self.GAPS)
         self.bridges = [CollapsedBridge(left, right, self.FLOOR_Y) for left, right in bridge_gaps]
+        self.generator = TimeGenerator(*data["generator"]) if data.get("generator") else TimeGenerator(-10000)
+        self.waterwheel = WaterwheelValve(*data["waterwheel"]) if data.get("waterwheel") else WaterwheelValve(-10000)
+        lift = data.get("lift")
+        self.clockwork_lift = ClockworkLift(*lift) if lift else None
+        self.lift_used = False
         console_x, console_y, console_state = data["console"]
         self.consoles = [SecurityConsole(console_x, console_state, 0, console_y)]
-        self.shutters = [SecurityShutter(self.DOORS[0], 0, requires_watered_tree=data["tree"] is not None, required_clue_index=0)]
+        self.shutters = [SecurityShutter(
+            self.DOORS[0], 0,
+            requires_watered_tree=data["tree"] is not None,
+            required_clue_index=0,
+            requires_generator=data.get("generator") is not None,
+        )]
         self.time_tree = TimeTree(*data["tree"]) if data["tree"] else TimeTree(-10000, self.FLOOR_Y)
         self.tile_map = TileMap(self)
         clue_x, _clue_y, clue_title, clue_summary = data["clue"]
@@ -87,11 +100,27 @@ class DemoWorld:
     def stage_index_at(self, _x):
         return self.map_index
 
-    def update(self, dt):
+    def update(self, dt, player=None, time_state=None):
         self.guard_robot.update(dt)
+        if self.clockwork_lift is not None:
+            self.clockwork_lift.update(dt, self.generator.powered)
+            if player is not None and time_state == "PRESENT" and self.generator.powered:
+                self.clockwork_lift.carry_player(player)
+                if player.on_ground and abs(player.y - player.HEIGHT / 2 - self.clockwork_lift.y) <= 4:
+                    self.lift_used = True
 
     def interact(self, player, time_state):
+        if self.generator.x > -1000 and self.generator.is_near(player):
+            changed, message = self.generator.interact(time_state)
+            if changed:
+                self._open_eligible_shutters()
+            return changed, message
+        if self.waterwheel.x > -1000 and self.waterwheel.is_near(player):
+            changed, message = self.waterwheel.interact(time_state)
+            return changed, message
         if self.time_tree.x > -1000 and self.time_tree.is_near(player):
+            if self.waterwheel.x > -1000 and not self.waterwheel.opened:
+                return False, "먼저 과거에서 수차 밸브를 열어 급수로를 연결하세요."
             changed, message = self.time_tree.interact(time_state)
             if changed:
                 self._open_eligible_shutters()
@@ -117,7 +146,7 @@ class DemoWorld:
 
     def _open_eligible_shutters(self):
         clue_collected = self.clues[0].collected
-        if self.shutters[0].can_open(self.consoles[0], self.time_tree, clue_collected):
+        if self.shutters[0].can_open(self.consoles[0], self.time_tree, clue_collected, self.generator):
             if self.shutters[0].open():
                 self.open_doors.add(0)
 

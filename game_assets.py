@@ -27,6 +27,9 @@ class GameAssets:
         self.guard_robot = load_image(str(ASSET_DIR / "guard_robot.png"))
         self.guard_robot_wreckage = load_image(str(ASSET_DIR / "guard_robot_wreckage.png"))
         self.evidence_clue = load_image(str(ASSET_DIR / "evidence_clue.png"))
+        self.chrono_generator = load_image(str(ASSET_DIR / "chrono_generator.png"))
+        self.clockwork_lift = load_image(str(ASSET_DIR / "clockwork_lift.png"))
+        self.waterwheel_valve = load_image(str(ASSET_DIR / "waterwheel_valve.png"))
         self.cell_width = self.tiles.w / self.ATLAS_COLUMNS
         self.cell_height = self.tiles.h // self.ATLAS_ROWS
         self.player_frames = {
@@ -108,6 +111,15 @@ class GameAssets:
 
     def draw_evidence_clue(self, x, y):
         self.evidence_clue.draw(x, y, 56, 64)
+
+    def draw_generator(self, x, y, width=160, height=120):
+        self.chrono_generator.draw(x, y, width, height)
+
+    def draw_clockwork_lift(self, x, y, width=210, height=96):
+        self.clockwork_lift.draw(x, y, width, height)
+
+    def draw_waterwheel(self, x, y, width=176, height=128):
+        self.waterwheel_valve.draw(x, y, width, height)
 
     def draw_background(self, map_index, time_state, camera_x, camera_y, world_width, world_height, screen_width, screen_height):
         image = self.map_backgrounds[map_index][0 if time_state == "PAST" else 1]

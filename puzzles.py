@@ -31,20 +31,22 @@ class SecurityConsole(PuzzleObject):
 
 
 class SecurityShutter(PuzzleObject):
-    def __init__(self, bounds, console_index, requires_watered_tree=False, required_clue_index=None):
+    def __init__(self, bounds, console_index, requires_watered_tree=False, required_clue_index=None, requires_generator=False):
         x1, y1, x2, y2 = bounds
         super().__init__((x1 + x2) / 2, (y1 + y2) / 2)
         self.bounds = bounds
         self.console_index = console_index
         self.requires_watered_tree = requires_watered_tree
         self.required_clue_index = required_clue_index
+        self.requires_generator = requires_generator
         self.opened = False
 
-    def can_open(self, console, tree, clue_collected=False):
+    def can_open(self, console, tree, clue_collected=False, generator=None):
         return (
             console.activated
             and (not self.requires_watered_tree or tree.watered)
             and (self.required_clue_index is None or clue_collected)
+            and (not self.requires_generator or (generator is not None and generator.powered))
         )
 
     def open(self):
@@ -96,6 +98,87 @@ class TimeTree(PuzzleObject):
 
     def reset(self):
         self.watered = False
+
+
+class TimeGenerator(PuzzleObject):
+    def __init__(self, x, y=0):
+        super().__init__(x, y=y, interaction_radius=96)
+        self.powered = False
+
+    def interact(self, time_state):
+        if time_state != "PAST":
+            return False, "발전기는 과거에서만 수리할 수 있습니다."
+        if self.powered:
+            return False, "발전기가 이미 복구되었습니다."
+        self.powered = True
+        return True, "발전기를 복구했습니다. 현재의 승강기가 작동합니다."
+
+    def reset(self):
+        self.powered = False
+
+
+class WaterwheelValve(PuzzleObject):
+    def __init__(self, x, y=0):
+        super().__init__(x, y=y, interaction_radius=90)
+        self.opened = False
+
+    def interact(self, time_state):
+        if time_state != "PAST":
+            return False, "수차 밸브는 과거에서만 움직일 수 있습니다."
+        if self.opened:
+            return False, "수차에 물이 흐르고 있습니다."
+        self.opened = True
+        return True, "밸브를 열었습니다. 묘목 급수로를 사용할 수 있습니다."
+
+    def reset(self):
+        self.opened = False
+
+
+class ClockworkLift:
+    WIDTH = 190
+    THICKNESS = 24
+
+    def __init__(self, x, low_y, high_y, width=190, speed=48):
+        self.x = float(x)
+        self.low_y = float(low_y)
+        self.high_y = float(high_y)
+        self.width = float(width)
+        self.speed = float(speed)
+        self.y = self.low_y
+        self.previous_y = self.y
+        self.direction = 1
+
+    @property
+    def bounds(self):
+        half_width = self.width / 2
+        return (self.x - half_width, self.y - self.THICKNESS, self.x + half_width, self.y)
+
+    def update(self, dt, powered):
+        self.previous_y = self.y
+        if not powered or self.high_y <= self.low_y:
+            return
+        self.y += self.speed * self.direction * dt
+        if self.y >= self.high_y:
+            self.y = self.high_y
+            self.direction = -1
+        elif self.y <= self.low_y:
+            self.y = self.low_y
+            self.direction = 1
+
+    def reset(self):
+        self.y = self.low_y
+        self.previous_y = self.y
+        self.direction = 1
+
+    def carry_player(self, player):
+        if not player.on_ground:
+            return
+        x1, _, x2, _ = self.bounds
+        player_left = player.x - player.WIDTH / 2
+        player_right = player.x + player.WIDTH / 2
+        previous_bottom = self.previous_y
+        if player_left < x2 and player_right > x1 and abs(player.y - player.HEIGHT / 2 - previous_bottom) <= 4:
+            player.y += self.y - self.previous_y
 
 
 class EvidenceClue(PuzzleObject):
