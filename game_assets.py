@@ -32,8 +32,10 @@ class GameAssets:
         self.guard_robot = load_image(str(ASSET_DIR / "guard_robot.png"))
         self.guard_robot_wreckage = load_image(str(ASSET_DIR / "guard_robot_wreckage.png"))
         self.evidence_clue = load_image(str(ASSET_DIR / "evidence_clue.png"))
-        self.chrono_generator = load_image(str(ASSET_DIR / "chrono_generator.png"))
-        self.clockwork_lift = load_image(str(ASSET_DIR / "clockwork_lift.png"))
+        self.chrono_generator_on = load_image(str(ASSET_DIR / "chrono_generator_on.png"))
+        self.chrono_generator_off = load_image(str(ASSET_DIR / "chrono_generator_off.png"))
+        self.clockwork_lift_on = load_image(str(ASSET_DIR / "clockwork_lift_on.png"))
+        self.clockwork_lift_off = load_image(str(ASSET_DIR / "clockwork_lift_off.png"))
         self.waterwheel_valve = load_image(str(ASSET_DIR / "waterwheel_valve.png"))
         self.chronophoto_camera = load_image(str(ASSET_DIR / "chronophoto_camera.png"))
         self.cell_width = self.tiles.w / self.ATLAS_COLUMNS
@@ -118,22 +120,25 @@ class GameAssets:
     def draw_evidence_clue(self, x, y):
         self.evidence_clue.draw(x, y, 56, 64)
 
-    def draw_generator(self, x, surface_y, width=168):
-        scale = width / self.chrono_generator.w
-        height = self.chrono_generator.h * scale
+    def draw_generator(self, x, surface_y, active, width=168):
+        image = self.chrono_generator_on if active else self.chrono_generator_off
+        scale = width / image.w
+        height = image.h * scale
         bottom_padding = self.GENERATOR_BOTTOM_PADDING * scale
-        self.chrono_generator.draw(x, surface_y + height / 2 - bottom_padding, width, height)
+        image.draw(x, surface_y + height / 2 - bottom_padding, width, height)
 
     def clockwork_lift_layout(self, surface_y, deck_width):
         width = deck_width / self.LIFT_DECK_IMAGE_WIDTH_RATIO
-        scale = width / self.clockwork_lift.w
-        height = self.clockwork_lift.h * scale
-        deck_bottom_from_image_bottom = self.clockwork_lift.h - self.LIFT_DECK_TOP_FROM_IMAGE_TOP
-        center_y = surface_y + (self.clockwork_lift.h / 2 - deck_bottom_from_image_bottom) * scale
+        image = self.clockwork_lift_on
+        scale = width / image.w
+        height = image.h * scale
+        deck_bottom_from_image_bottom = image.h - self.LIFT_DECK_TOP_FROM_IMAGE_TOP
+        center_y = surface_y + (image.h / 2 - deck_bottom_from_image_bottom) * scale
         return width, height, center_y
 
-    def draw_clockwork_lift(self, x, center_y, width, height):
-        self.clockwork_lift.draw(x, center_y, width, height)
+    def draw_clockwork_lift(self, x, center_y, width, height, active):
+        image = self.clockwork_lift_on if active else self.clockwork_lift_off
+        image.draw(x, center_y, width, height)
 
     def draw_waterwheel(self, x, surface_y, width=176):
         scale = width / self.waterwheel_valve.w
