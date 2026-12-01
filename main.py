@@ -3,7 +3,7 @@
 import time
 
 from pico2d import (
-    SDL_KEYDOWN, SDL_KEYUP, SDL_QUIT, SDLK_a, SDLK_d, SDLK_e, SDLK_ESCAPE,
+    SDL_KEYDOWN, SDL_KEYUP, SDL_QUIT, SDLK_F1, SDLK_a, SDLK_d, SDLK_e, SDLK_ESCAPE,
     SDLK_LEFT, SDLK_r, SDLK_RIGHT, SDLK_SPACE, SDLK_UP, SDLK_w,
     clear_canvas, close_canvas, draw_circle, draw_line, draw_rectangle,
     get_events, load_font, open_canvas, update_canvas,
@@ -38,6 +38,8 @@ def main():
     death_timer = transition_flash = echo_timer = 0.0
     echo_duration = 0.22
     echo_pose = None
+    show_controls = False
+    f1_pressed = False
     message = "과거로 이동해 콘솔과 증거를 조사하세요."
     message_time = 4.0
     running = True
@@ -83,6 +85,11 @@ def main():
                 echo_pose = None
                 echo_timer = 0.0
                 message_time = 3.0
+            elif event.type in (SDL_KEYDOWN, SDL_KEYUP) and event.key == SDLK_F1:
+                pressed = event.type == SDL_KEYDOWN
+                if pressed and not f1_pressed:
+                    show_controls = not show_controls
+                f1_pressed = pressed
             elif death_timer > 0:
                 continue
             elif event.type in (SDL_KEYDOWN, SDL_KEYUP):
@@ -279,12 +286,17 @@ def main():
                 objective = "현재 콘솔을 작동해 보안 셔터를 여세요."
         if 0 in world.open_doors:
             objective = "셔터가 열렸습니다. 오른쪽 출구로 이동하세요."
-        draw_rectangle(12, SCREEN_HEIGHT - 148, SCREEN_WIDTH - 12, SCREEN_HEIGHT - 12, 8, 18, 29, 168, True)
-        draw_line(12, SCREEN_HEIGHT - 148, SCREEN_WIDTH - 12, SCREEN_HEIGHT - 148, 75, 111, 123)
-        font.draw(28, SCREEN_HEIGHT - 38, "크로노 디텍티브", (229, 234, 238))
-        font.draw(28, SCREEN_HEIGHT - 66, "A/D 이동   W/↑ 점프   SPACE 시간 이동   E 조사   R 맵 재시작   ESC 종료", (163, 177, 190))
-        font.draw(28, SCREEN_HEIGHT - 98, f"맵 {world.map_index + 1} / 3   {map_name}", (229, 205, 158))
-        font.draw(28, SCREEN_HEIGHT - 122, objective, (180, 193, 202))
+        hud_bottom = SCREEN_HEIGHT - (148 if show_controls else 124)
+        draw_rectangle(12, hud_bottom, SCREEN_WIDTH - 12, SCREEN_HEIGHT - 12, 8, 18, 29, 168, True)
+        draw_line(12, hud_bottom, SCREEN_WIDTH - 12, hud_bottom, 75, 111, 123)
+        title_hint = "F1로 조작 안내 숨기기" if show_controls else "F1 조작 안내"
+        font.draw(28, SCREEN_HEIGHT - 38, f"크로노 디텍티브   {title_hint}", (229, 234, 238))
+        if show_controls:
+            font.draw(28, SCREEN_HEIGHT - 66, "A/D 이동   W/↑ 점프   SPACE 시간 이동   E 조사   R 맵 재시작   ESC 종료", (163, 177, 190))
+        map_line_offset = 98 if show_controls else 66
+        objective_offset = 122 if show_controls else 94
+        font.draw(28, SCREEN_HEIGHT - map_line_offset, f"맵 {world.map_index + 1} / 3   {map_name}", (229, 205, 158))
+        font.draw(28, SCREEN_HEIGHT - objective_offset, objective, (180, 193, 202))
         past = clock.state == TimeManager.PAST
         state_color = (151, 231, 191) if past else (194, 205, 214)
         font.draw(778, SCREEN_HEIGHT - 38, "과거" if past else "현재", state_color)
