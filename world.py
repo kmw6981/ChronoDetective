@@ -8,6 +8,12 @@ class DemoWorld:
     GAPS = ((390, 548), (1320, 1480), (2220, 2400))
     SWITCHES = (272, 1645, 2580)
     CONSOLE_STATES = ("PAST", "PAST", "PRESENT")
+    # Three connected puzzle stages. Each ends at the shutter that gates it.
+    STAGES = (
+        (0, 1030, "ARCHIVE BRIDGE", "Shift to the past and activate the console."),
+        (1030, 2030, "COLLAPSED LAB", "Cross the bridge in the past, then open the shutter."),
+        (2030, WIDTH, "POWER RESTORATION", "Use the present console to reach the exit."),
+    )
     DOORS = (
         (930, FLOOR_Y, 1030, 218),
         (1930, FLOOR_Y, 2030, 218),
@@ -24,6 +30,12 @@ class DemoWorld:
             start = gap_right
         segments.append((start, 0, self.WIDTH, self.FLOOR_Y))
         return segments
+
+    def stage_index_at(self, x):
+        for index, (_, stage_end, _, _) in enumerate(self.STAGES):
+            if x < stage_end or index == len(self.STAGES) - 1:
+                return index
+        return len(self.STAGES) - 1
 
     def solids(self, time_state, open_doors):
         ground = list(self.floor_segments)
