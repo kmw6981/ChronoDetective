@@ -148,7 +148,7 @@ def main():
         floor_row = 0 if clock.state == TimeManager.PAST else 1
         platform_surface_offset = 3
         for x, bottom, width, top in world.tile_map.visible_platform_tiles(
-            camera.x, camera.y, SCREEN_WIDTH, SCREEN_HEIGHT,
+            camera.x, camera.y, SCREEN_WIDTH, SCREEN_HEIGHT, clock.state,
         ):
             # Both timeline variants share one surface baseline to prevent a
             # visible floor hop when switching between past and present.
@@ -217,7 +217,10 @@ def main():
             assets.draw_tile(3, 1, camera.screen_x(world.EXIT_X), camera.screen_y(world.FLOOR_Y + 120), 100, 240)
         for clue in world.clues:
             if not clue.collected and camera.is_visible(clue.x, clue.y, 56, 64, 8):
-                assets.draw_evidence_clue(camera.screen_x(clue.x), camera.screen_y(clue.y))
+                if world.map_index == 2 and clue.required_state == "PRESENT":
+                    assets.draw_chronophoto_camera(camera.screen_x(clue.x), camera.screen_y(clue.y))
+                else:
+                    assets.draw_evidence_clue(camera.screen_x(clue.x), camera.screen_y(clue.y))
 
         animation, frame = player.animation_frame()
         if echo_pose is not None and echo_timer > 0:
@@ -253,7 +256,9 @@ def main():
             elif not world.lift_used:
                 objective = "현재 승강기를 타고 순찰 기록에 접근하세요."
             elif not world.clues[0].collected:
-                objective = "순찰 경로 기록을 찾아 조사하세요."
+                objective = "현재에서 시간 사진을 촬영하세요."
+            elif not world.hidden_path_crossed:
+                objective = "과거로 전환해 사진 속 숨은 길을 건너세요."
             elif not world.consoles[0].activated:
                 objective = "현재 콘솔을 작동해 보안 셔터를 여세요."
         if 0 in world.open_doors:

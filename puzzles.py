@@ -182,14 +182,18 @@ class ClockworkLift:
 
 
 class EvidenceClue(PuzzleObject):
-    def __init__(self, x, stage_index, title, summary, y=0):
+    def __init__(self, x, stage_index, title, summary, y=0, required_state=None):
         super().__init__(x, y=y, interaction_radius=74)
         self.stage_index = stage_index
         self.title = title
         self.summary = summary
+        self.required_state = required_state
         self.collected = False
 
-    def interact(self):
+    def interact(self, time_state=None):
+        if self.required_state is not None and time_state != self.required_state:
+            required_time = "과거" if self.required_state == "PAST" else "현재"
+            return False, f"이 단서는 {required_time}에서 촬영할 수 있습니다."
         if self.collected:
             return False, "이 증거는 이미 확보했습니다."
         self.collected = True

@@ -48,12 +48,12 @@ MAPS = (
         "platforms": (
             (690, 850, 110), (820, 1160, 176), (1130, 1470, 242), (1440, 1740, 308),
             (1710, 2010, 374), (1980, 2280, 440), (2250, 2550, 506), (2520, 2820, 572),
-            (2790, 2890, 638), (3120, 3360, 704), (3330, 3630, 770), (3600, 3870, 704),
-            (3840, 4100, 638), (4070, 4330, 572), (4300, 4560, 506), (4530, 4790, 440),
-            (4760, 4900, 374),
+            (2790, 2890, 638), (3120, 3360, 704), (3630, 3900, 836), (3890, 4150, 770),
+            (4140, 4400, 704), (4390, 4650, 638), (4640, 4900, 572),
         ),
+        "hidden_platforms": ((3360, 3630, 770),), "clue_state": "PRESENT",
         "generator": (2640, 610), "lift": (3000, 638, 704, 220, 46),
-        "console": (3460, 850, "PRESENT"), "clue": (3200, 750, "순찰 경로 기록", "잔해와 같은 표식이 과거의 순찰 경로를 보여줍니다."),
+        "console": (3780, 900, "PRESENT"), "clue": (3200, 750, "시간 사진 기록", "현재에 촬영한 사진이 과거의 숨은 통로를 기록합니다."),
         "tree": None, "robot": (980, 64, 900, 1120, 105, 176),
     },
 )
@@ -78,6 +78,10 @@ class DemoWorld:
         self.TREE_BRIDGE_END_X = data.get("tree_bridge_end")
         self.tree_bridge_crossed = False
         self.PLATFORMS = tuple((x1, y, x2, y + 26) for x1, x2, y in data["platforms"])
+        self.HIDDEN_PLATFORMS = tuple(
+            (x1, y, x2, y + 26) for x1, x2, y in data.get("hidden_platforms", ())
+        )
+        self.hidden_path_crossed = False
         self.EXIT_X = self.WIDTH - 90
         door_left = self.WIDTH - 430
         self.DOORS = ((door_left, self.FLOOR_Y, door_left + 90, self.FLOOR_Y + 190),)
@@ -100,7 +104,10 @@ class DemoWorld:
         self.tile_map = TileMap(self)
         clue_x, _clue_y, clue_title, clue_summary = data["clue"]
         clue_surface = self.tile_map.surface_height_at(clue_x)
-        self.clues = [EvidenceClue(clue_x, index, clue_title, clue_summary, clue_surface + 32)]
+        self.clues = [EvidenceClue(
+            clue_x, index, clue_title, clue_summary, clue_surface + 32,
+            required_state=data.get("clue_state"),
+        )]
         self.guard_robot = (
             GuardRobot(*data["robot"]) if data["robot"] else GuardRobot(-10000, self.FLOOR_Y, -10000, -10000)
         )
@@ -127,6 +134,11 @@ class DemoWorld:
                 self.clockwork_lift.carry_player(player)
                 if player.on_ground and abs(player.y - player.HEIGHT / 2 - self.clockwork_lift.y) <= 4:
                     self.lift_used = True
+        if (
+            self.map_index == 2 and self.clues[0].collected and time_state == "PAST"
+            and player is not None and player.x >= 3630
+        ):
+            self.hidden_path_crossed = True
 
     def interact(self, player, time_state):
         if self.generator.x > -1000 and self.generator.is_near(player):
@@ -146,7 +158,9 @@ class DemoWorld:
             return changed, message
         clue = self.clues[0]
         if clue.is_near(player):
-            changed, message = clue.interact()
+            changed, message = clue.interact(time_state)
+            if changed and self.HIDDEN_PLATFORMS:
+                message += " 과거로 전환하면 사진에 찍힌 숨은 발판이 나타납니다."
             self._open_eligible_shutters()
             if changed and 0 in self.open_doors:
                 message += " 보안 셔터가 열렸습니다."
