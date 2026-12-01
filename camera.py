@@ -12,3 +12,9 @@ class Camera:
 
     def screen_x(self, world_x):
         return world_x - self.x
+
+    def is_visible(self, world_x, world_width, viewport_width=None, padding=0):
+        viewport_width = self.viewport_width if viewport_width is None else viewport_width
+        left = self.screen_x(world_x - world_width / 2)
+        right = self.screen_x(world_x + world_width / 2)
+        return right >= -padding and left <= viewport_width + padding

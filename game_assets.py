@@ -93,18 +93,21 @@ class GameAssets:
         else:
             self.guard_robot_wreckage.draw(x, y + 26, 112, 80)
 
-    def draw_background(self, time_state, center_x, world_width, screen_height):
+    def draw_background(self, time_state, camera_x, world_width, screen_width, screen_height):
         image = self.past_background if time_state == "PAST" else self.present_background
-        crop_height = round(image.w * screen_height / world_width)
+        crop_width = round(image.w * screen_width / world_width)
+        source_left = round(image.w * camera_x / world_width)
+        source_left = max(0, min(image.w - crop_width, source_left))
+        crop_height = round(crop_width * screen_height / screen_width)
         crop_bottom = image.h - crop_height
         image.clip_draw(
-            0,
+            source_left,
             crop_bottom,
-            image.w,
+            crop_width,
             crop_height,
-            center_x,
+            screen_width / 2,
             screen_height / 2,
-            world_width,
+            screen_width,
             screen_height,
         )
 

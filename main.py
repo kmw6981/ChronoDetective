@@ -148,29 +148,28 @@ def main():
         past = clock.state == TimeManager.PAST
         assets.draw_background(
             clock.state,
-            camera.screen_x(world.WIDTH / 2),
+            camera.x,
             world.WIDTH,
+            SCREEN_WIDTH,
             SCREEN_HEIGHT,
         )
         floor_row = 0 if past else 1
-        for x1, _, x2, _ in world.floor_segments:
-            world_x = x1
-            while world_x < x2:
-                width = min(220, x2 - world_x)
-                assets.draw_tile(
-                    0,
-                    floor_row,
-                    camera.screen_x(world_x + width / 2),
-                    40,
-                    width,
-                    80,
-                    assets.cell_width * width / 220,
-                )
-                world_x += width
+        for world_x, width in world.tile_map.visible_floor_tiles(camera.x, SCREEN_WIDTH):
+            assets.draw_tile(
+                0,
+                floor_row,
+                camera.screen_x(world_x + width / 2),
+                40,
+                width,
+                80,
+                assets.cell_width * width / world.tile_map.TILE_WIDTH,
+            )
 
         if past:
             for bridge in world.bridges:
                 left, _, right, _ = bridge.bounds
+                if not camera.is_visible(bridge.x, right - left, SCREEN_WIDTH, padding=8):
+                    continue
                 assets.draw_tile(
                     1,
                     0,
@@ -180,20 +179,24 @@ def main():
                     90,
                 )
 
-        assets.draw_time_tree(
-            clock.state,
-            world.time_tree.watered,
-            camera.screen_x(world.time_tree.x),
-            world.FLOOR_Y + 80,
-        )
+        if camera.is_visible(world.time_tree.x, 240, SCREEN_WIDTH, padding=8):
+            assets.draw_time_tree(
+                clock.state,
+                world.time_tree.watered,
+                camera.screen_x(world.time_tree.x),
+                world.FLOOR_Y + 80,
+            )
         guard_x = world.guard_robot.x if past else world.guard_robot.start_x
-        assets.draw_guard_robot(
-            clock.state,
-            camera.screen_x(guard_x),
-            world.FLOOR_Y,
-        )
+        if camera.is_visible(guard_x, 112, SCREEN_WIDTH, padding=8):
+            assets.draw_guard_robot(
+                clock.state,
+                camera.screen_x(guard_x),
+                world.FLOOR_Y,
+            )
 
         for index, console in enumerate(world.consoles):
+            if not camera.is_visible(console.x, 132, SCREEN_WIDTH, padding=8):
+                continue
             console_powered = clock.state == console.required_state or index in world.open_doors
             assets.draw_tile(
                 2,
@@ -206,6 +209,8 @@ def main():
 
         for index, shutter in enumerate(world.shutters):
             x1, _, x2, _ = shutter.bounds
+            if not camera.is_visible((x1 + x2) / 2, 150, SCREEN_WIDTH, padding=8):
+                continue
             assets.draw_tile(
                 3,
                 1 if shutter.opened else 0,
@@ -215,14 +220,15 @@ def main():
                 240,
             )
 
-        assets.draw_tile(
-            3,
-            1,
-            camera.screen_x(world.EXIT_X + 24),
-            133,
-            150,
-            240,
-        )
+        if camera.is_visible(world.EXIT_X + 24, 150, SCREEN_WIDTH, padding=8):
+            assets.draw_tile(
+                3,
+                1,
+                camera.screen_x(world.EXIT_X + 24),
+                133,
+                150,
+                240,
+            )
         animation, frame = player.animation_frame()
         assets.draw_player(
             animation,
