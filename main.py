@@ -139,14 +139,14 @@ def main():
             world.WIDTH, world.HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT,
         )
         floor_row = 0 if clock.state == TimeManager.PAST else 1
+        platform_surface_offset = 3
         for x, bottom, width, top in world.tile_map.visible_platform_tiles(
             camera.x, camera.y, SCREEN_WIDTH, SCREEN_HEIGHT,
         ):
-            # The bitmap has transparent padding above each platform top.
-            # Offset by that padding so its visible surface meets the collider.
-            surface_offset = 8 if floor_row == 0 else 3
+            # Both timeline variants share one surface baseline to prevent a
+            # visible floor hop when switching between past and present.
             assets.draw_tile(
-                0, floor_row, camera.screen_x(x + width / 2), camera.screen_y(top - surface_offset),
+                0, floor_row, camera.screen_x(x + width / 2), camera.screen_y(top - platform_surface_offset),
                 width, 80, assets.cell_width * width / world.tile_map.TILE_WIDTH,
             )
 
@@ -157,8 +157,10 @@ def main():
                     assets.draw_tile(1, 0, camera.screen_x(bridge.x), camera.screen_y(world.FLOOR_Y - 13), right - left, 90)
 
         tree = world.time_tree
-        if tree.x > -1000 and camera.is_visible(tree.x, tree.y + 50, 240, 170, 8):
-            assets.draw_time_tree(clock.state, tree.watered, camera.screen_x(tree.x), camera.screen_y(tree.y + 50))
+        tree_surface = world.tile_map.surface_height_at(tree.x)
+        tree_draw_y = tree_surface + (80 if clock.state == "PRESENT" and tree.watered else 56)
+        if tree.x > -1000 and camera.is_visible(tree.x, tree_draw_y, 240, 170, 8):
+            assets.draw_time_tree(clock.state, tree.watered, camera.screen_x(tree.x), camera.screen_y(tree_draw_y))
         if world.map_index == 2:
             robot_x = world.guard_robot.x if clock.state == "PAST" else world.guard_robot.start_x
             if camera.is_visible(robot_x, world.FLOOR_Y + 38, 112, 96, 8):

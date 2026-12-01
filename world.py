@@ -19,7 +19,9 @@ MAPS = (
         "gaps": ((570, 760), (1780, 1960), (2810, 2980)),
         "platforms": ((420, 760, 110), (720, 1040, 176), (1000, 1330, 242), (1290, 1620, 308), (1600, 1900, 374), (1870, 2170, 440), (2140, 2440, 506), (2410, 2710, 572), (2680, 2980, 638), (2950, 3250, 572), (3220, 3500, 506), (3470, 3690, 440)),
         "console": (2820, 718, "PAST"), "clue": (2550, 664, "생장 실험 기록", "급수 장치의 시간 동기화 기록이 남아 있습니다."),
-        "tree": (1660, 64), "robot": None,
+        # The seedling sits on the main route's raised platform so its
+        # interaction point is reachable without dropping below the route.
+        "tree": (1660, 64, 424, 464), "robot": None,
     },
     {
         "name": "보안 구역", "objective": "현재 콘솔을 작동하고 순찰 로봇을 피해 출구로 가세요.",

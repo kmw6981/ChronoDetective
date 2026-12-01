@@ -67,9 +67,10 @@ class TimeTree(PuzzleObject):
     PLATFORM_WIDTH = 200
     PLATFORM_THICKNESS = 26
 
-    def __init__(self, x, floor_y, y=None):
+    def __init__(self, x, floor_y, y=None, platform_top=None):
         super().__init__(x, floor_y + 30 if y is None else y, interaction_radius=90)
         self.floor_y = floor_y
+        self.grown_platform_top = floor_y + 38 if platform_top is None else platform_top
         self.watered = False
 
     def interact(self, time_state):
@@ -83,7 +84,7 @@ class TimeTree(PuzzleObject):
     @property
     def platform_bounds(self):
         half_width = self.PLATFORM_WIDTH / 2
-        platform_top = self.floor_y + 38
+        platform_top = self.grown_platform_top
         return (
             self.x - half_width,
             platform_top - self.PLATFORM_THICKNESS,
