@@ -354,8 +354,8 @@ def main():
             draw_rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 255, 249, 220, alpha, True)
         if death_timer > 0:
             draw_rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 8, 12, 22, 205, True)
-            font.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 + 18, "사망했습니다", (255, 126, 132))
-            font.draw(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 18, "현재 맵 입구로 되돌아갑니다...", (230, 220, 197))
+            font.draw((SCREEN_WIDTH - 108) / 2, SCREEN_HEIGHT / 2 + 18, "사망했습니다", (255, 126, 132))
+            font.draw((SCREEN_WIDTH - 246) / 2, SCREEN_HEIGHT / 2 - 18, "현재 맵 입구로 되돌아갑니다...", (230, 220, 197))
         update_canvas()
 
     audio.stop()
