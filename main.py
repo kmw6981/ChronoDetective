@@ -247,6 +247,15 @@ def main():
                 objective = "온실 기록물을 찾아 조사하세요."
             else:
                 objective = "과거에서 온실 콘솔을 작동하세요."
+        if world.map_index == 2 and world.generator.x > -1000:
+            if not world.generator.powered:
+                objective = "과거에서 발전기를 복구하세요."
+            elif not world.lift_used:
+                objective = "현재 승강기를 타고 순찰 기록에 접근하세요."
+            elif not world.clues[0].collected:
+                objective = "순찰 경로 기록을 찾아 조사하세요."
+            elif not world.consoles[0].activated:
+                objective = "현재 콘솔을 작동해 보안 셔터를 여세요."
         if 0 in world.open_doors:
             objective = "셔터가 열렸습니다. 오른쪽 출구로 이동하세요."
         font.draw(28, SCREEN_HEIGHT - 38, "크로노 디텍티브", (229, 234, 238))
