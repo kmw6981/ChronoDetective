@@ -48,6 +48,7 @@ def main():
         dt = min(now - previous, 1 / 30)
         previous = now
         clock.update(dt)
+        audio.update(dt)
         message_time = max(0.0, message_time - dt)
         transition_flash = max(0.0, transition_flash - dt)
         echo_timer = max(0.0, echo_timer - dt)
@@ -117,7 +118,7 @@ def main():
         world.update(dt, player, clock.state)
         if not complete and death_timer == 0:
             player.update(dt, world.solids(clock.state), (0, world.WIDTH))
-            camera.follow(player.x, player.y, world.WIDTH, world.HEIGHT)
+            camera.follow(player.x, player.y, world.WIDTH, world.HEIGHT, dt)
             if (
                 world.TREE_BRIDGE_END_X is not None
                 and world.time_tree.watered
@@ -263,6 +264,8 @@ def main():
                 objective = "현재 콘솔을 작동해 보안 셔터를 여세요."
         if 0 in world.open_doors:
             objective = "셔터가 열렸습니다. 오른쪽 출구로 이동하세요."
+        draw_rectangle(12, SCREEN_HEIGHT - 148, SCREEN_WIDTH - 12, SCREEN_HEIGHT - 12, 8, 18, 29, 168, True)
+        draw_line(12, SCREEN_HEIGHT - 148, SCREEN_WIDTH - 12, SCREEN_HEIGHT - 148, 75, 111, 123)
         font.draw(28, SCREEN_HEIGHT - 38, "크로노 디텍티브", (229, 234, 238))
         font.draw(28, SCREEN_HEIGHT - 66, "A/D 이동   W/↑ 점프   SPACE 시간 이동   E 조사   R 맵 재시작   ESC 종료", (163, 177, 190))
         font.draw(28, SCREEN_HEIGHT - 98, f"맵 {world.map_index + 1} / 3   {map_name}", (229, 205, 158))
@@ -276,6 +279,7 @@ def main():
         draw_circle(927, 498, 18, *state_color, filled=False)
         draw_line(927, 498, 927, 498 + int(14 * (1 - clock.cooldown_ratio)), *state_color)
         if message_time > 0:
+            draw_rectangle(18, 10, 900, 46, 8, 18, 29, 178, True)
             font.draw(28, 24, message, (255, 216, 149) if not complete else (151, 231, 191))
         if transition_flash > 0:
             alpha = int(150 * transition_flash / 0.2)
